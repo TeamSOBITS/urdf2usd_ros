@@ -83,6 +83,8 @@ sensors:
     profile: "Example_Rotary_2D"
     min_range: 0.02 # same as the MJCF scan; profile default is 1.0 m
     max_range: 30.0
+    rotation_rate: 10.0 # Hz
+    horizontal_resolution: 0.25 # deg, like the MJCF scan; Isaac scans 360 deg
     # MJCF: site + mujoco.plugin.lidar (mujoco_3d_lidar) instance, defaults shown (0.25 deg: 1032 rays);
     # rangefinders: true writes the legacy per-step rangefinder fan instead (slow)
     # mujoco: {angle_min: -2.25, angle_max: 2.25, angle_increment: 0.00436332, range_min: 0.02, range_max: 30.0, update_rate: 10.0, rangefinders: false}
@@ -92,6 +94,8 @@ sensors:
     profile: "Example_Rotary_2D"
     min_range: 0.02 # same as the MJCF scan; profile default is 1.0 m
     max_range: 30.0
+    rotation_rate: 10.0 # Hz
+    horizontal_resolution: 0.25 # deg, like the MJCF scan; Isaac scans 360 deg
     # MJCF: site + mujoco.plugin.lidar (mujoco_3d_lidar) instance, defaults shown (0.25 deg: 1032 rays);
     # rangefinders: true writes the legacy per-step rangefinder fan instead (slow)
     # mujoco: {angle_min: -2.25, angle_max: 2.25, angle_increment: 0.00436332, range_min: 0.02, range_max: 30.0, update_rate: 10.0, rangefinders: false}

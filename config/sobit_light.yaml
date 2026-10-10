@@ -75,6 +75,8 @@ sensors:
     profile: "Example_Rotary_2D"
     min_range: 0.1 # profile default is 1.0 m
     max_range: 10.0
+    rotation_rate: 10.0 # Hz
+    horizontal_resolution: 0.446025 # deg; Isaac scans 360 deg (807 rays), the real one +-142.5 deg (640)
     # Kachaka lidar as the gz sensor models it: 640 rays over +-2.487 rad, 0.1-10 m, 10 Hz
     mujoco: {angle_min: -2.4870942, angle_max: 2.4870942, angle_increment: 0.0077846, range_min: 0.1, range_max: 10.0, update_rate: 10.0}
 

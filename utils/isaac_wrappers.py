@@ -116,8 +116,12 @@ def _create_lidar(stage, path, config):
         profile = config.get("profile", "Example_Rotary")
         extra = {}
         if IS_6:
-            # 6.x xform ops need a real Quatd; scan rate comes from the sensor tick rate
-            extra = {"omni:sensor:tickRate": config.get("rotation_rate", 20.0)}
+            # 6.x xform ops need a real Quatd; tickRate must equal scanRateBaseHz or scans never accumulate
+            rate = int(round(config.get("rotation_rate", 20.0)))
+            extra = {"omni:sensor:tickRate": float(rate), "omni:sensor:Core:scanRateBaseHz": rate}
+            # Rays per scan = firing rate / scan rate; the OmniGraph scan path only supports full 360 deg scans
+            if config.get("horizontal_resolution"):
+                extra["omni:sensor:Core:patternFiringRateHz"] = int(round(rate * 360.0 / config["horizontal_resolution"]))
         # Profiles carry their own range (Example_Rotary_2D: 1-200 m); explicit keys override it
         for key, attr in (("min_range", "omni:sensor:Core:nearRangeM"), ("max_range", "omni:sensor:Core:farRangeM")):
             if key in config:

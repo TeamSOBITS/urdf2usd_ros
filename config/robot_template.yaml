@@ -102,11 +102,11 @@ sensors:
     profile: "Example_Rotary" # For RTX Lidar: "Example_Rotary", "Generic", "Ouster_OS1_128"
     min_range: 0.1 # PhysX and RTX (RTX: overrides the profile nearRangeM/farRangeM)
     max_range: 10.0
-    horizontal_fov: 360.0
+    horizontal_fov: 360.0 # PhysX only; RTX on 6.x always scans 360 deg
     horizontal_resolution: 0.01 # Degrees between points
     vertical_fov: 1.0 # Set >1.0 for 3D Lidar
     vertical_resolution: 1.0 # Set <1.0 for 3D Lidar
-    rotation_rate: 20.0 # Hz
+    rotation_rate: 20.0 # Hz (RTX: scan rate; with horizontal_resolution sets the firing rate)
     draw_points: false
     draw_lines: false
     high_lod: false # Use high level of detail for visualization (3D Lidar only)
