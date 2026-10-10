@@ -101,6 +101,7 @@ sensors:
     implementation: "physx" # Options: 'physx' or 'rtx'
     profile: "Example_Rotary" # For RTX Lidar: "Example_Rotary", "Generic", "Ouster_OS1_128"
     min_range: 0.1 # PhysX and RTX (RTX: overrides the profile nearRangeM/farRangeM)
+    # min_echo_distance: 0.1 # RTX only, optional: returns closer than this are dropped (default: min_range)
     max_range: 10.0
     horizontal_fov: 360.0 # PhysX only; RTX on 6.x always scans 360 deg
     horizontal_resolution: 0.01 # Degrees between points

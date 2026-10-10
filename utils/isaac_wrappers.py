@@ -1,4 +1,6 @@
 import os
+import itertools
+import numpy as np
 from pxr import Usd, UsdGeom, UsdPhysics, Gf, Sdf
 import omni.kit.commands
 from .isaac_version import IS_6
@@ -104,7 +106,80 @@ def lidar_implementation(config):
         return "rtx"
     return impl
 
-def _create_lidar(stage, path, config):
+_SPHERE_DIRS = np.array([d for d in itertools.product((-1.0, 0.0, 1.0), repeat=3) if any(d)])
+_SPHERE_DIRS /= np.linalg.norm(_SPHERE_DIRS, axis=1, keepdims=True)
+
+def _ray_tri_distances(origin, dirs, tris):
+    """Nearest positive hit distance per direction against triangles (N,3,3), -1 where a ray misses (Moller-Trumbore)."""
+    v0, e1, e2 = tris[:, 0], tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]
+    hits = np.full(len(dirs), -1.0)
+    for i, d in enumerate(dirs):
+        h = np.cross(d, e2)
+        det = np.einsum("ij,ij->i", e1, h)
+        ok = np.abs(det) > 1e-12
+        inv = 1.0 / np.where(ok, det, 1.0)
+        s = origin - v0
+        u = np.einsum("ij,ij->i", s, h) * inv
+        q = np.cross(s, e1)
+        v = (q @ d) * inv
+        t = np.einsum("ij,ij->i", e2, q) * inv
+        ok &= (u >= 0) & (v >= 0) & (u + v <= 1) & (t > 1e-9)
+        if ok.any():
+            hits[i] = t[ok].min()
+    return hits
+
+def _mesh_world_triangles(mesh, xform):
+    """Fan-triangulated mesh in world space as (N,3,3), or None if empty."""
+    pts = mesh.GetPointsAttr().Get()
+    counts = mesh.GetFaceVertexCountsAttr().Get()
+    idx = mesh.GetFaceVertexIndicesAttr().Get()
+    if pts is None or counts is None or idx is None or len(counts) == 0:
+        return None
+    pts, counts, idx = np.asarray(pts, dtype=float), np.asarray(counts), np.asarray(idx)
+    m = np.array(xform)
+    pts = pts @ m[:3, :3] + m[3, :3]  # USD row-vector convention
+    if (counts == 3).all():
+        return pts[idx.reshape(-1, 3)]
+    starts = np.concatenate(([0], np.cumsum(counts)[:-1]))
+    first = np.repeat(starts, counts - 2)
+    k = np.concatenate([np.arange(1, c - 1) for c in counts])
+    return pts[idx[np.stack([first, first + k, first + k + 1], axis=1)]]
+
+def _hide_lidar_enclosure(stage, robot_prim_path, lidar_path, range_min):
+    """Set purpose guide (ignored by RTX) on visual meshes enclosing the lidar origin, which would block the scan.
+      Same rule as the MJCF export: hit in all 26 directions, or a scan-plane (local XY) ray hits within range_min."""
+    lidar_prim = stage.GetPrimAtPath(lidar_path)
+    robot_prim = stage.GetPrimAtPath(robot_prim_path)
+    if not lidar_prim or not robot_prim:
+        return
+    lidar_m = np.array(UsdGeom.Xformable(lidar_prim).ComputeLocalToWorldTransform(Usd.TimeCode.Default()))
+    origin = lidar_m[3, :3]
+    ang = np.radians(np.arange(360))
+    scan_dirs = np.stack([np.cos(ang), np.sin(ang), np.zeros(360)], axis=1) @ lidar_m[:3, :3]
+    scan_dirs /= np.linalg.norm(scan_dirs, axis=1, keepdims=True)
+    purposes = [UsdGeom.Tokens.default_, UsdGeom.Tokens.render]
+    cache = UsdGeom.BBoxCache(Usd.TimeCode.Default(), purposes)
+    for prim in Usd.PrimRange(robot_prim, Usd.TraverseInstanceProxies()):
+        if not prim.IsA(UsdGeom.Mesh) or UsdGeom.Imageable(prim).ComputePurpose() not in purposes:
+            continue
+        box = cache.ComputeWorldBound(prim).ComputeAlignedRange()
+        if box.IsEmpty() or not all(box.GetMin()[i] <= origin[i] <= box.GetMax()[i] for i in range(3)):
+            continue
+        xform = UsdGeom.Xformable(prim).ComputeLocalToWorldTransform(Usd.TimeCode.Default())
+        tris = _mesh_world_triangles(UsdGeom.Mesh(prim), xform)
+        if tris is None:
+            continue
+        hits = _ray_tri_distances(origin, _SPHERE_DIRS, tris)
+        scan = _ray_tri_distances(origin, scan_dirs, tris)
+        if not ((hits >= 0).all() or ((scan >= 0) & (scan < range_min)).any()):
+            continue
+        target = prim
+        while target.IsInstanceProxy():  # proxies are not editable; hide the owning instance
+            target = target.GetParent()
+        UsdGeom.Imageable(target).CreatePurposeAttr(UsdGeom.Tokens.guide)
+        print(f"  + Hid lidar enclosure {target.GetPath()} (purpose guide)")
+
+def _create_lidar(stage, path, config, robot_prim_path):
     impl = lidar_implementation(config)
     if impl == "rtx":
         if "/" in path:
@@ -126,6 +201,9 @@ def _create_lidar(stage, path, config):
         for key, attr in (("min_range", "omni:sensor:Core:nearRangeM"), ("max_range", "omni:sensor:Core:farRangeM")):
             if key in config:
                 extra[attr] = float(config[key])
+        if "min_range" in config:
+            # Returns closer than this (profile default 0.4 m) are dropped yet still block the ray
+            extra["omni:sensor:Core:minDistBetweenEchosM"] = float(config.get("min_echo_distance", config["min_range"]))
         success, _ = omni.kit.commands.execute(
             "IsaacSensorCreateRtxLidar",
             path=sensor_name,
@@ -138,6 +216,7 @@ def _create_lidar(stage, path, config):
 
         if success:
             print(f"  + Created RTX Lidar: {sensor_name} (Profile: {profile})")
+            _hide_lidar_enclosure(stage, robot_prim_path, path, float(config.get("min_range", 0.0)))
         else:
             print(f"  ! FAILED to create RTX Lidar: {sensor_name}")
 
@@ -184,7 +263,7 @@ def apply_sensor_settings(stage, robot_prim_path, config_data):
             full_path = sensor_prim_path(stage, link_map[parent], name)
             stype = settings.get("type")
             if stype == "camera": _create_camera(stage, full_path, settings)
-            elif stype == "lidar": _create_lidar(stage, full_path, settings)
+            elif stype == "lidar": _create_lidar(stage, full_path, settings, robot_prim_path)
             elif stype == "imu":   _create_imu(stage, full_path, settings)
         else:
             print(f"Warning: Parent link '{parent}' not found for sensor '{name}'")

@@ -65,7 +65,7 @@ ROS 2対応のモバイルマニピュレータ用URDFを，物理駆動設定�
 インストールされている`isaacsim`のバージョンから，バックエンドが自動で選択されます（[isaac_version.py](utils/isaac_version.py)）．
 
 > [!IMPORTANT]
-> Isaac Sim 6.xではPhysX LiDARが廃止されました．`implementation: "physx"`を指定すると警告を出して`rtx`に切り替わり，6.xでは`rtx`が既定値になります．5.xの既定値は`physx`のままです．RTX LiDARの測距範囲はプロファイルの値（`Example_Rotary_2D`: 1〜200 m）になるため，`min_range`/`max_range`で上書きしてください．`rotation_rate`はスキャン周期，`horizontal_resolution`（度）と合わせて光線数を決めます．スキャンは常に360度です（OmniGraphのLaserScan経路は`validStart/EndAzimuthDeg`で範囲を狭めると何も出力しません）．
+> Isaac Sim 6.xではPhysX LiDARが廃止されました．`implementation: "physx"`を指定すると警告を出して`rtx`に切り替わり，6.xでは`rtx`が既定値になります．5.xの既定値は`physx`のままです．RTX LiDARの測距範囲はプロファイルの値（`Example_Rotary_2D`: 1〜200 m）になるため，`min_range`/`max_range`で上書きしてください．`min_range`は`minDistBetweenEchosM`も設定します（プロファイルの0.4 mでは，それより近い反射が捨てられます．`min_echo_distance`で上書きできます）．LiDARを囲む見た目のメッシュ（ハウジングなど）はスキャンを遮らないようpurposeが`guide`になります（MJCFエクスポートと同じ判定）．そのためカメラ映像からも非表示になります．`rotation_rate`はスキャン周期，`horizontal_resolution`（度）と合わせて光線数を決めます．スキャンは常に360度です（OmniGraphのLaserScan経路は`validStart/EndAzimuthDeg`で範囲を狭めると何も出力しません）．
 
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 
