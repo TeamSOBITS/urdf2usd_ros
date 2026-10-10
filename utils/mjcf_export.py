@@ -1,4 +1,5 @@
 """USD -> MJCF through Newton's USD importer and MuJoCo solver; no Isaac Sim needed."""
+import itertools
 import os
 import re
 import tempfile
@@ -324,19 +325,27 @@ def _add_sensors(root, stage, sensors):
     return counts
 
 def _ray_geom(mj, data, g, pnt, vec):
-    """Distance along `vec` to geom g alone (-1: no hit); a hit both ways means pnt is inside it."""
+    """Distance along `vec` to geom g alone (-1: no hit)."""
     import mujoco
     if int(mj.geom_type[g]) == mujoco.mjtGeom.mjGEOM_MESH:
         return mujoco.mj_rayMesh(mj, data, g, pnt, vec)
     return mujoco.mju_rayGeom(data.geom_xpos[g], data.geom_xmat[g], mj.geom_size[g], pnt, vec, mj.geom_type[g])
 
+_SPHERE_DIRS = [d for d in itertools.product((-1.0, 0.0, 1.0), repeat=3) if any(d)]
+
+def _encloses(mj, data, g, pnt):
+    """True if rays from pnt hit geom g in all 26 cube directions (axes, edges, diagonals), i.e. a closed shell."""
+    import numpy as np
+    return all(_ray_geom(mj, data, g, pnt, np.array(v) / np.linalg.norm(v)) >= 0 for v in _SPHERE_DIRS)
+
 def _clear_lidar_dead_zone(root, mj):
     """Alpha 0 (ignored by mj_ray, the lidar plugin and rangefinders) on geoms welded to a lidar site that enclose
-    it or that its rays hit within range_min: the plugin casts from the site origin and excludes no body."""
+    it or that its rays hit within range_min: the plugin casts from the site origin and excludes no body.
+    Open structures around the scanner (frame legs) stay visible and are seen by the scan, like the real sensor."""
     import math
     import mujoco
     import numpy as np
-    data, cleared = mujoco.MjData(mj), set()
+    data, cleared, enclosing = mujoco.MjData(mj), set(), {}
     mujoco.mj_forward(mj, data)
     hit = np.zeros(1, np.int32)
     for k in range(mj.nnumeric):
@@ -356,7 +365,7 @@ def _clear_lidar_dead_zone(root, mj):
                 g = int(hit[0])
                 if g < 0 or mj.body_weldid[mj.geom_bodyid[g]] != weld:
                     break
-                if r >= range_min and _ray_geom(mj, data, g, pnt, -vec) < 0:
+                if r >= range_min and not enclosing.setdefault((site, g), _encloses(mj, data, g, pnt)):
                     break
                 mj.geom_rgba[g, 3] = 0
                 cleared.add(g)
