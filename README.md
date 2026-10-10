@@ -65,7 +65,7 @@ Ensure your environment meets the following requirements before proceeding with 
 The backend is chosen automatically from the installed `isaacsim` version ([isaac_version.py](utils/isaac_version.py)).
 
 > [!IMPORTANT]
-> On Isaac Sim 6.x the PhysX lidar no longer exists. `implementation: "physx"` falls back to `rtx` with a warning, and `rtx` is now the default there. On 5.x the default stays `physx`.
+> On Isaac Sim 6.x the PhysX lidar no longer exists. `implementation: "physx"` falls back to `rtx` with a warning, and `rtx` is now the default there. On 5.x the default stays `physx`. An RTX lidar takes its range from the profile (`Example_Rotary_2D`: 1-200 m); set `min_range`/`max_range` to override it.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

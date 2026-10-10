@@ -118,6 +118,10 @@ def _create_lidar(stage, path, config):
         if IS_6:
             # 6.x xform ops need a real Quatd; scan rate comes from the sensor tick rate
             extra = {"omni:sensor:tickRate": config.get("rotation_rate", 20.0)}
+        # Profiles carry their own range (Example_Rotary_2D: 1-200 m); explicit keys override it
+        for key, attr in (("min_range", "omni:sensor:Core:nearRangeM"), ("max_range", "omni:sensor:Core:farRangeM")):
+            if key in config:
+                extra[attr] = float(config[key])
         success, _ = omni.kit.commands.execute(
             "IsaacSensorCreateRtxLidar",
             path=sensor_name,

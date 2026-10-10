@@ -100,7 +100,7 @@ sensors:
     parent_link: "laser_frame"
     implementation: "physx" # Options: 'physx' or 'rtx'
     profile: "Example_Rotary" # For RTX Lidar: "Example_Rotary", "Generic", "Ouster_OS1_128"
-    min_range: 0.1
+    min_range: 0.1 # PhysX and RTX (RTX: overrides the profile nearRangeM/farRangeM)
     max_range: 10.0
     horizontal_fov: 360.0
     horizontal_resolution: 0.01 # Degrees between points
