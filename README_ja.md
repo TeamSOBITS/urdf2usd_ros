@@ -194,7 +194,7 @@ Isaacはすべての関節をURDFのゼロ姿勢で読み込むため，ロボ�
 
 ### 接触摩擦
 
-URDFのリンクごとの `<gazebo reference="LINK"><mu1>..</mu1><mu2>..</mu2></gazebo>` の摩擦をUSDに引き継ぎます．各リンクについて `<robot>/PhysicsMaterials/<link>` に `UsdShade.Material` を作り，`UsdPhysics.MaterialAPI`（`staticFriction` = `dynamicFriction` = `mu1`，反発係数0．PhysXのマテリアルは等方なので `mu2` は無視されます）と `PhysxMaterialAPI` の `frictionCombineMode` を設定し，`physics` purposeでそのリンク自身のコリジョンプリムにバインドします．結合モードの既定はGazebo/ODEと同じ `min` です（PhysXの既定は床との平均）．例えばSOBIT LIGHTの `base_link` は `mu=0` で，底面が床に接するKachakaの本体が，摩擦の大きい床に固定されず，キャスターのように滑ります．任意のYAMLキー `friction: {combine_mode: min, links: {link: mu}}` でURDFの値を上書き・追加できます．NewtonのUSDインポータは形状の摩擦をバインドされた物理マテリアルの `physics:dynamicFriction` から読み，PhysXの結合モードは読みません．コードは `utils/urdf_friction.py` です．
+URDFのリンクごとの `<gazebo reference="LINK"><mu1>..</mu1><mu2>..</mu2></gazebo>` の摩擦をUSDに引き継ぎます．各リンクについて `<robot>/PhysicsMaterials/<link>` に `UsdShade.Material` を作り，`UsdPhysics.MaterialAPI`（`staticFriction` = `dynamicFriction` = `mu1`，反発係数0．PhysXのマテリアルは等方なので `mu2` は無視されます）と `PhysxMaterialAPI` の `frictionCombineMode` を設定し，`physics` purposeでそのリンク自身のコリジョンプリムにバインドします．結合モードの既定はGazebo/ODEと同じ `min` です（PhysXの既定は床との平均）．例えばSOBIT LIGHTのKachakaキャスターのリンクは `mu=0` で，キャスターが摩擦の大きい床に固定されず滑ります．任意のYAMLキー `friction: {combine_mode: min, links: {link: mu}}` でURDFの値を上書き・追加できます．NewtonのUSDインポータは形状の摩擦をバインドされた物理マテリアルの `physics:dynamicFriction` から読み，PhysXの結合モードは読みません．コードは `utils/urdf_friction.py` です．
 
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 

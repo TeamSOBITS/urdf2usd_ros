@@ -29,7 +29,10 @@ def main():
     light = os.path.join(ROOT, "output", "sobit_light_robot.urdf")
     if os.path.exists(light):
         got = gazebo_link_friction(light)
-        assert got["base_link"] == (0.0, 0.0) and got["base_l_drive_wheel_link"] == (1.0, 1.0) and got["base_r_drive_wheel_link"] == (1.0, 1.0), got
+        assert "base_link" not in got, got
+        for link in ("base_l_caster_link", "base_r_caster_link"):
+            assert got[link] == (0.0, 0.0), got
+        assert got["base_l_drive_wheel_link"] == (1.0, 1.0) and got["base_r_drive_wheel_link"] == (1.0, 1.0), got
     home = os.path.join(ROOT, "..", "sobit_home", "sobit_home_description", "robots", "sobit_home_robot.urdf")
     if os.path.exists(home):
         print("sobit_home friction:", gazebo_link_friction(home) or "none declared")

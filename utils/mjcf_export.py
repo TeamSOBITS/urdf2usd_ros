@@ -104,7 +104,7 @@ def _collides(g):
 
 def _style_geoms(root, stage):
     """Visual geoms: rgba from the bound USD material, group 1; colliders: group 3. A mu 0 collider (URDF mu1 0, e.g. the
-    Kachaka body resting on the floor) gets priority 1 + condim 1: MuJoCo takes a pair's max friction, not the min."""
+    Kachaka casters resting on the floor) gets priority 1 + condim 1: MuJoCo takes a pair's max friction, not the min."""
     from pxr import Usd, UsdGeom
     prims = {p.GetPath().pathString: p for p in Usd.PrimRange(stage.GetPseudoRoot(), Usd.TraverseInstanceProxies())
              if p.IsA(UsdGeom.Gprim) or p.IsA(UsdGeom.Subset)}
