@@ -57,6 +57,13 @@ def apply_initial_pose(stage, robot_prim_path, config_data, urdf_path=None):
 def apply_friction(stage, robot_prim_path, config_data, urdf_path):
     apply_link_friction(stage, robot_prim_path, urdf_path, config_data)
 
+SENSOR_TYPES = ("Camera", "OmniLidar", "Lidar", "IsaacImuSensor")
+
+def sensor_prim_path(stage, parent_path, name):
+    """`<parent>/<name>`, or `<name>_sensor` when a link visual already has that name (lidar.stl on laser_frame)."""
+    prim = stage.GetPrimAtPath(f"{parent_path}/{name}")
+    return f"{parent_path}/{name}_sensor" if prim and prim.GetTypeName() not in SENSOR_TYPES else f"{parent_path}/{name}"
+
 # ---------------------------------------------------------
 # SENSOR CREATION HELPERS
 # ---------------------------------------------------------
@@ -163,7 +170,10 @@ def apply_sensor_settings(stage, robot_prim_path, config_data):
     for name, settings in sensors.items():
         parent = settings.get("parent_link")
         if parent in link_map:
-            full_path = f"{link_map[parent]}/{name}"
+            parent_prim = stage.GetPrimAtPath(link_map[parent])
+            if parent_prim.IsInstanceable():  # a link with one visual is an instance; children cannot be authored under it
+                parent_prim.SetInstanceable(False)
+            full_path = sensor_prim_path(stage, link_map[parent], name)
             stype = settings.get("type")
             if stype == "camera": _create_camera(stage, full_path, settings)
             elif stype == "lidar": _create_lidar(stage, full_path, settings)

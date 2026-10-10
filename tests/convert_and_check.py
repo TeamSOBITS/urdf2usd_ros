@@ -60,7 +60,7 @@ from pxr import Gf, Usd, UsdGeom, UsdPhysics, UsdUtils
 
 from utils.isaac_version import VERSION, IS_6
 from utils.isaac_world import add_clock_graph, ensure_root_physics_scene
-from utils.isaac_wrappers import lidar_implementation
+from utils.isaac_wrappers import lidar_implementation, SENSOR_TYPES
 from utils.initial_pose import clamp_to_limits, initial_pose, joint_state_attr, usd_position
 from utils import ros2_control
 
@@ -207,7 +207,7 @@ def main():
     for name, s in cfg.get("sensors", {}).items():
         want = {"camera": "Camera", "imu": "IsaacImuSensor",
                 "lidar": "OmniLidar" if lidar_implementation(s) == "rtx" else "Lidar"}[s["type"]]
-        hits = [p for p in Usd.PrimRange(robot) if p.GetName() == name]
+        hits = [p for p in Usd.PrimRange(robot) if p.GetName() in (name, f"{name}_sensor") and p.GetTypeName() in SENSOR_TYPES]
         got = hits[0].GetTypeName() if hits else None
         check(f"sensor {name}", got == want or (hits and want == "OmniLidar" and "Lidar" in (got or "")), f"{got} (want {want})")
 

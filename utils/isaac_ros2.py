@@ -3,7 +3,7 @@ import os
 import omni.graph.core as og
 from isaacsim.core.utils.extensions import enable_extension
 from pxr import Usd, UsdGeom, UsdPhysics, Sdf
-from .isaac_wrappers import lidar_implementation
+from .isaac_wrappers import lidar_implementation, sensor_prim_path
 from .isaac_version import IS_6
 from . import ros2_control
 
@@ -300,7 +300,7 @@ def create_ros2_bridge(stage, robot_prim_path, config_data):
     for name, settings in sensors_config.items():
         parent = settings.get("parent_link")
         if parent not in link_map: continue
-        full_path = f"{link_map[parent]}/{name}"
+        full_path = sensor_prim_path(stage, link_map[parent], name)
         stype = settings.get("type")
 
         # --- CAMERA GRAPH ---
