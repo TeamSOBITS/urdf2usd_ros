@@ -15,7 +15,7 @@
 
 A generalized tool designed to convert ROS 2 Mobile Manipulator URDFs into NVIDIA Isaac Sim USD files, complete with correctly configured Physics Drives and Sensors.
 
-Compatible with **Isaac Sim 5.0 to 6.1** (see the [compatibility table](#compatibility)).
+Compatible with **Isaac Sim 5.0 to 6.2** (see the [compatibility table](#compatibility)).
 
 **Main Features:**
 - **One-Command Conversion:** Seamlessly convert URDF to USD.
@@ -43,7 +43,7 @@ Ensure your environment meets the following requirements before proceeding with 
 | Ubuntu    | 22.04 / 24.04           |
 | ROS       | Any ROS 2 Distribution  |
 | Python    | 3.12                    |
-| Isaac Sim | 5.0.0 - 6.1.0           |
+| Isaac Sim | 5.0.0 - 6.2.0           |
 
 
 > [!NOTE]
@@ -61,6 +61,7 @@ Ensure your environment meets the following requirements before proceeding with 
 | 5.1       | 3.11   | `URDFParseAndImportFile` (legacy) | PhysX         | untested here               |
 | 6.0       | 3.12   | `URDFImporter` (`urdf-usd-converter`) | RTX       | expected (same API as 6.1), untested here |
 | 6.1       | 3.12   | `URDFImporter` (`urdf-usd-converter`) | RTX       | tested                      |
+| 6.2       | 3.12   | `URDFImporter` (`urdf-usd-converter`) | RTX       | tested (joints authored under `<robot>/Physics`; tensor views need one physics step first) |
 
 The backend is chosen automatically from the installed `isaacsim` version ([isaac_version.py](utils/isaac_version.py)).
 
