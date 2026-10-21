@@ -111,6 +111,13 @@ ros2:
   # (scripts/fetch_ros2_controllers.py installs those plugins)
   control:
     enabled: true
+    controllers:
+      # defined only; the tray-balance policy (sobits_isaaclab) loads it on demand and switches it in
+      # for arm_right_position_controller while it drives the arm
+      arm_right_policy_controller:
+        type: position_controllers/JointGroupPositionController
+        joints: [arm_right_shoulder_tilt_joint, arm_right_upper_roll_joint, arm_right_upper_flex_joint,
+          arm_right_elbow_joint, arm_right_lower_flex_joint, arm_right_wrist_tilt_joint, arm_right_wrist_roll_joint]
 
   # Swerve base: the DifferentialController graph does not apply (TODO swerve)
   mobile_base:
