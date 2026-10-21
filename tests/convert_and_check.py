@@ -321,6 +321,9 @@ def main():
         app.update()
     n_err0 = len(ERRORS)
     dof, nan_ok = None, True
+    # Isaac 6.2: a tensor view needs one explicit physics step after the stage is parsed (play re-parses).
+    omni.physx.get_physx_simulation_interface().simulate(1 / 60.0, 0.0)
+    omni.physx.get_physx_simulation_interface().fetch_results()
     try:
         import omni.physics.tensors as pt
         sv = pt.create_simulation_view("numpy")
@@ -329,7 +332,7 @@ def main():
     except Exception as e:
         dof = f"view failed: {e}"
     si = omni.physx.get_physx_simulation_interface()
-    sim = {"calls": 0, "t": 0.0, "p0": None, "disp": 0.0}
+    sim = {"calls": 0, "t": 1 / 60.0, "p0": None, "disp": 0.0}
     has_view = hasattr(dof, "__int__") and not isinstance(dof, str)
 
     def root_pos():
