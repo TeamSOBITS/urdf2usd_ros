@@ -85,7 +85,7 @@ sensors:
     profile: "Example_Rotary_2D"
     min_range: 0.06 # profile default is 1.0 m, the 0.4 m echo spacing default also drops near returns
     max_range: 20.0
-    rotation_rate: 40.0 # Hz
+    rotation_rate: 10.0 # Hz; the real UST-20 runs 40 Hz, the RTX 2D profile rejects that firing rate
     horizontal_resolution: 0.25 # deg
     # mujoco: {angle_min: -2.356194, angle_max: 2.356194, angle_increment: 0.00436332, range_min: 0.06, range_max: 20.0, update_rate: 40.0}
 
