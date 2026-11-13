@@ -138,6 +138,8 @@ ros2:
   # GLOBAL PUBLISHERS
   publish_tf: true
   publish_joint_states: true
+  # nav_msgs/Odometry of the articulation root from the physics: world pose (frame_id) of child_frame_id
+  ground_truth: {enabled: false, topic: "isaac/ground_truth", frame_id: "world", child_frame_id: "base_footprint"}
   topic_joint_states: "joint_states"
 
   # MOBILE BASE (Navigation)

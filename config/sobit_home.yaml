@@ -104,8 +104,10 @@ ros2:
   enabled: true
   domain_id: 0
   use_domain_id_env: true # every ROS2Context follows the Isaac process' ROS_DOMAIN_ID (same as its controller_manager)
-  publish_tf: true
+  publish_tf: false # robot_state_publisher + the swerve controller own /tf; ROS2_TF would duplicate the base
   publish_joint_states: true
+  # Physics pose/twist of the chassis as nav_msgs/Odometry (stage frame), never on /tf
+  ground_truth: {enabled: true, topic: isaac/ground_truth, frame_id: world, child_frame_id: base_footprint}
 
   # In-process ros2_control: the wheel steer/drive groups map to JointGroupPosition/VelocityController
   # (scripts/fetch_ros2_controllers.py installs those plugins)

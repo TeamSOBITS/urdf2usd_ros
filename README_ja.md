@@ -143,6 +143,8 @@ YAMLに`robot_descriptor: <robot_id>`を書くと，ロボット固有の情報�
 
 ロボットのUSDには`PhysicsScene`も`/clock`パブリッシャーも含まれません．どちらも環境側の役割です（`utils/isaac_world.py`の`ensure_root_physics_scene`，`add_clock_graph`）．Isaac 6.1では，唯一のシーンが参照レイヤー由来だとシミュレーション時間が物理ステップごとに2ステップ進むため，ワールドを組むときはシーンをルートレイヤーに置いてください．`ros2.reset_sim_time_on_stop`（既定false，単調な時間）は，すべてのシミュレーション時間ノードとカメラ/LiDARヘルパーの`resetOnStop`を設定します．
 
+`ros2.publish_tf`（既定true）は，アーティキュレーションルートの親プリムからの変換を`tf`に配信する`ROS2_TF`グラフを追加します．SOBIT HOMEでは無効です．固定されたURDFの辺は`robot_state_publisher`が`/tf_static`に，`odom` -> `base_footprint`はスワーブコントローラが配信するため，このグラフはベースの移動を`base_link` -> `plate_middle_link`として重複させるだけです．真値は`/tf`には配信しません．`ros2.ground_truth.enabled`（既定false，SOBIT HOMEでは有効）を指定すると，`ROS2_GroundTruth`グラフが`<ns>/<topic>`（既定`isaac/ground_truth`．MuJoCoのbringupの`mujoco/ground_truth`に対応）に`nav_msgs/Odometry`を配信します．姿勢は`child_frame_id`（既定`base_footprint`）のワールド（ステージ）座標での姿勢で，`IsaacReadWorldPose`で読んだシャーシ（アーティキュレーションルート）の姿勢を，シャーシから`child_frame_id`への固定オフセットだけずらしたものです．`header.frame_id`は`frame_id`（既定`world`．ロボットは原点から離れた位置に出現するため，車輪の`odom`ではなくステージ座標系）です．速度は`IsaacComputeOdometry`の値で，シャーシ原点・シャーシの軸で表されます．
+
 - **解決順序：** `--descriptor ID|PATH`（なければ`robot_descriptor`キー）．IDは，既存のファイルパス，`$SOBITS_ROBOT_DESCRIPTOR_PATH`（コロン区切りのファイル／ディレクトリ），`ament_index`，`$AMENT_PREFIX_PATH` / `$COLCON_PREFIX_PATH`の順に探します．
 - **ローダーのimport（ROS不要）：** venvにインストール（`uv pip install -e <src>/sobits_robot_descriptor`），または`$SOBITS_ROBOT_DESCRIPTOR_PYTHONPATH`，amentプレフィックス，隣のチェックアウト`../sobits_robot_descriptor`．
 - **バリアント：** `--xacro-arg K=V`（複数指定可）でディスクリプタのバリアント（例：`head_cam_type`）を選択します．

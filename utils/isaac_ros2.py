@@ -2,7 +2,7 @@ import os
 
 import omni.graph.core as og
 from isaacsim.core.utils.extensions import enable_extension
-from pxr import Usd, UsdGeom, UsdPhysics, Sdf
+from pxr import Gf, Usd, UsdGeom, UsdPhysics, Sdf
 from .isaac_wrappers import lidar_implementation, sensor_prim_path
 from .isaac_version import IS_6
 from . import ros2_control
@@ -136,6 +136,87 @@ def create_ros2_bridge(stage, robot_prim_path, config_data):
         )
 
         print(f"  + TF Publisher Graph Built Successfully. Topic: tf")
+
+    # ========================================================================
+    # GROUND TRUTH GRAPH (nav_msgs/Odometry, never on /tf)
+    # ========================================================================
+    gt_config = ros_config.get("ground_truth") or {}
+    if gt_config.get("enabled", False):
+        graph_path = f"{robot_prim_path}/ROS2_GroundTruth"
+        if stage.GetPrimAtPath(graph_path): stage.RemovePrim(graph_path)
+        topic = gt_config.get("topic", "isaac/ground_truth")
+        child = gt_config.get("child_frame_id", "base_footprint")
+
+        # Child frame origin in chassis (articulation root) axes; the chassis is the body physics moves
+        chassis = stage.GetPrimAtPath(target_path)
+        child_prim = next((p for p in Usd.PrimRange(root_prim) if p.GetName() == child), None)
+        offset = Gf.Vec3d(0.0)
+        if child_prim and child_prim.IsA(UsdGeom.Xformable):
+            xc = UsdGeom.XformCache()
+            rel = xc.GetLocalToWorldTransform(child_prim) * xc.GetLocalToWorldTransform(chassis).GetInverse()
+            if Gf.IsClose(rel.ExtractRotationMatrix(), Gf.Matrix3d(1.0), 1e-6):
+                offset = rel.ExtractTranslation()
+            else:
+                print(f"  Warning: {child} is rotated against {chassis.GetName()}; ground truth uses the chassis frame")
+                child = chassis.GetName()
+        elif child != chassis.GetName():
+            print(f"  Warning: no {child} prim; ground truth uses the chassis frame")
+            child = chassis.GetName()
+
+        nodes = [
+            ("OnTick", "omni.graph.action.OnPlaybackTick"),
+            ("SimTime", "isaacsim.core.nodes.IsaacReadSimulationTime"),
+            ("ReadContext", "isaacsim.ros2.bridge.ROS2Context"),
+            ("ReadPose", "isaacsim.core.nodes.IsaacReadWorldPose"),
+            ("ComputeOdom", "isaacsim.core.nodes.IsaacComputeOdometry"),
+            ("PubGT", "isaacsim.ros2.bridge.ROS2PublishOdometry"),
+        ]
+        values = [
+            ("ReadContext.inputs:domain_id", ros_config.get("domain_id", 0)),
+            ("ReadContext.inputs:useDomainIDEnvVar", ros_config.get("use_domain_id_env", False)),
+            ("SimTime.inputs:resetOnStop", reset_stop),
+            ("ReadPose.inputs:prim", [Sdf.Path(target_path)]),
+            ("ComputeOdom.inputs:chassisPrim", [Sdf.Path(target_path)]),
+            ("PubGT.inputs:nodeNamespace", ros_config.get("namespace", "")),
+            ("PubGT.inputs:topicName", topic),
+            ("PubGT.inputs:odomFrameId", gt_config.get("frame_id", "world")),
+            ("PubGT.inputs:chassisFrameId", child),
+        ]
+        conns = [
+            # Chain publisher after compute node; parallel exec NaNs the articulation in 6.1
+            ("OnTick.outputs:tick", "ComputeOdom.inputs:execIn"),
+            ("ComputeOdom.outputs:execOut", "PubGT.inputs:execIn"),
+            ("ReadContext.outputs:context", "PubGT.inputs:context"),
+            ("SimTime.outputs:simulationTime", "PubGT.inputs:timeStamp"),
+            # Pose: world (stage) pose; ComputeOdometry's pose is relative to the start, its twist is in chassis axes
+            ("ReadPose.outputs:orientation", "PubGT.inputs:orientation"),
+            ("ComputeOdom.outputs:linearVelocity", "PubGT.inputs:linearVelocity"),
+            ("ComputeOdom.outputs:angularVelocity", "PubGT.inputs:angularVelocity"),
+        ]
+        if offset == Gf.Vec3d(0.0):
+            conns.append(("ReadPose.outputs:translation", "PubGT.inputs:position"))
+        else:
+            # position = chassis position + chassis rotation * offset
+            nodes += [
+                ("Offset", "omni.graph.nodes.ConstantVector3d"),
+                ("RotateOffset", "omni.graph.nodes.RotateVector"),
+                ("AddOffset", "omni.graph.nodes.Add"),
+            ]
+            values.append(("Offset.inputs:value", list(offset)))
+            conns += [
+                ("ReadPose.outputs:orientation", "RotateOffset.inputs:rotation"),
+                ("Offset.inputs:value", "RotateOffset.inputs:vector"),
+                ("ReadPose.outputs:translation", "AddOffset.inputs:a"),
+                ("RotateOffset.outputs:result", "AddOffset.inputs:b"),
+                ("AddOffset.outputs:sum", "PubGT.inputs:position"),
+            ]
+
+        og.Controller.edit(
+            {"graph_path": graph_path, "evaluator_name": "execution"},
+            {keys.CREATE_NODES: nodes, keys.SET_VALUES: values, keys.CONNECT: conns},
+        )
+
+        print(f"  + Ground Truth Graph Built Successfully. Topic: {topic} ({gt_config.get('frame_id', 'world')} -> {child})")
 
     # ========================================================================
     # JOINT STATE PUBLISHER GRAPH

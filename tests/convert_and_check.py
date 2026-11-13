@@ -224,6 +224,7 @@ def main():
     control_yaml, control_types, control_want, control_why = _ros2_control_expected(ros)
     base_by_control = ros2_control.DIFF_DRIVE in control_types.values()
     want_g = (["ROS2_TF"] if ros.get("publish_tf", True) else []) \
+        + (["ROS2_GroundTruth"] if (ros.get("ground_truth") or {}).get("enabled") else []) \
         + [f"ROS2_{ {'camera': 'Camera', 'lidar': 'Lidar', 'imu': 'IMU'}[s['type']] }_{n}" for n, s in cfg.get("sensors", {}).items()]
     if control_yaml:
         want_g += ["ROS2_Control"] + (["ROS2_MobileBase"] if ros.get("mobile_base", {}).get("enabled") and not base_by_control else [])
@@ -248,7 +249,8 @@ def main():
         check("ros2_control config", True, f"skipped ({control_why})")
         check("ros2_control graph", "ROS2_Control" not in gnames, f"skipped ({control_why})")
     types = {p.GetAttribute("node:type").Get() for p in node_prims}
-    want_t = {"isaacsim.core.nodes.IsaacComputeTransformTree"} | (set() if control_yaml else {"isaacsim.sensors.physics.IsaacReadJointState"})
+    want_t = ({"isaacsim.core.nodes.IsaacComputeTransformTree"} if ros.get("publish_tf", True) else set()) \
+        | (set() if control_yaml else {"isaacsim.sensors.physics.IsaacReadJointState"})
     check("TF/JointState topology", want_t <= types or not IS_6, sorted(want_t - types) or " + ".join(t.split(".")[-1] for t in sorted(want_t)))
 
     # --- environment ownership, sim time, camera topics ---
