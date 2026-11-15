@@ -53,6 +53,70 @@ def apply_drive_settings(stage, robot_prim_path, config_data, urdf_path=None):
             fn = f" | fn {natural_frequency_hz(k, info[name]):.1f} Hz" if info and name in info and k > 0 else ""
             print(f"  + Joint: {name} | {api_type} | k={k:.4g} d={d:.4g} (SI) | USD k={k_usd:.4g} d={d_usd:.4g}{fn}")
 
+def apply_collision_approximation(stage, robot_prim_path, config_data, urdf_path):
+    """Per-link mesh collision approximation from `collision_approximation` (the import uses convex hulls).
+
+    {link: token} or {link: {approximation: convexDecomposition, max_convex_hulls, error_percentage,
+    voxel_resolution, hull_vertex_limit, shrink_wrap}} (PhysX convex decomposition settings).
+    """
+    links = config_data.get("collision_approximation") or {}
+    if not links:
+        return
+    import xml.etree.ElementTree as ET
+    from .urdf_friction import link_colliders
+    names = {l.get("name") for l in ET.parse(urdf_path).getroot().findall("link")}
+    params = {"max_convex_hulls": ("MaxConvexHulls", int), "error_percentage": ("ErrorPercentage", float),
+              "voxel_resolution": ("VoxelResolution", int), "hull_vertex_limit": ("HullVertexLimit", int),
+              "shrink_wrap": ("ShrinkWrap", bool)}
+    for link, spec in links.items():
+        if link not in names:
+            continue
+        spec = spec if isinstance(spec, dict) else {"approximation": spec}
+        token = spec["approximation"]
+        count = 0
+        for collider in link_colliders(stage, robot_prim_path, link, names - {link}):
+            # the approximation sits on the mesh inside the instanced collider
+            if collider.IsInstance():
+                collider.SetInstanceable(False)
+            for prim in Usd.PrimRange(collider):
+                if prim.HasAPI(UsdPhysics.MeshCollisionAPI):
+                    UsdPhysics.MeshCollisionAPI(prim).GetApproximationAttr().Set(token)
+                    if token == "convexDecomposition" and any(k in spec for k in params):
+                        from pxr import PhysxSchema
+                        api = PhysxSchema.PhysxConvexDecompositionCollisionAPI.Apply(prim)
+                        for key, (attr, cast) in params.items():
+                            if key in spec:
+                                getattr(api, f"Create{attr}Attr")().Set(cast(spec[key]))
+                    count += 1
+        print(f"  + Collision: {link} | {token} | {count} meshes")
+
+def apply_physx_mimic(stage, robot_prim_path, config_data):
+    """PhysX mimic constraint for the followers listed in `physx_mimic_joints` (the importer writes Newton's only)."""
+    names = set(config_data.get("physx_mimic_joints") or [])
+    if not names:
+        return
+    from pxr import PhysxSchema
+    for prim in Usd.PrimRange(stage.GetPrimAtPath(robot_prim_path)):
+        if prim.GetName() not in names or not prim.IsA(UsdPhysics.Joint):
+            continue
+        ref = prim.GetRelationship("newton:mimicJoint").GetTargets()
+        coef = prim.GetAttribute("newton:mimicCoef1").Get()
+        if not ref or coef is None:
+            print(f"  ! {prim.GetName()}: no mimic data from the URDF, skipped")
+            continue
+        axis = "rot" + (UsdPhysics.RevoluteJoint(prim).GetAxisAttr().Get() or "X")
+        api = PhysxSchema.PhysxMimicJointAPI.Apply(prim, axis)
+        api.CreateReferenceJointRel().SetTargets(ref)
+        api.CreateReferenceJointAxisAttr().Set(axis)
+        # PhysX: q_follower + gearing * q_reference + offset = 0
+        api.CreateGearingAttr().Set(-float(coef))
+        api.CreateOffsetAttr().Set(-float(prim.GetAttribute("newton:mimicCoef0").Get() or 0.0))
+        # the constraint moves the follower; its own drive would hold it at the initial target
+        drive = UsdPhysics.DriveAPI.Get(prim, "angular")
+        if drive:
+            drive.GetStiffnessAttr().Set(0.0)
+        print(f"  + PhysX mimic: {prim.GetName()} = {coef} * {ref[0].name} ({axis})")
+
 def apply_initial_pose(stage, robot_prim_path, config_data, urdf_path=None):
     apply_initial_pose_to_stage(stage, robot_prim_path, initial_pose(urdf_path, config_data))
 
@@ -79,6 +143,25 @@ def _create_camera(stage, path, config):
     camera.GetFocalLengthAttr().Set(config.get("focal_length", 50.0))
     clipping = config.get("clipping_range", [1.0, 1000000.0])
     camera.GetClippingRangeAttr().Set(Gf.Vec2f(clipping[0], clipping[1]))
+
+    # Lens model (6.x OmniLensDistortion schemas): `lens: {model: opencv_fisheye, fx, fy, cx, cy, k: [k1..k4]}`
+    # in pixels of image_width x image_height; k = 0 is the equidistant fisheye (r = f * theta).
+    # RTX renders it inside a circle whose diameter is the image width (corners stay empty), for any fx.
+    lens = config.get("lens") or {}
+    if lens.get("model") == "opencv_fisheye":
+        w, h = int(config.get("image_width", 640)), int(config.get("image_height", 480))
+        cam_prim.AddAppliedSchema("OmniLensDistortionOpenCvFisheyeAPI")
+        pre = "omni:lensdistortion:opencvFisheye:"
+        cam_prim.CreateAttribute("omni:lensdistortion:model", Sdf.ValueTypeNames.Token).Set("opencvFisheye")
+        cam_prim.CreateAttribute(pre + "imageSize", Sdf.ValueTypeNames.Int2).Set(Gf.Vec2i(w, h))
+        for key, default in (("fx", None), ("fy", lens.get("fx")), ("cx", w / 2.0), ("cy", h / 2.0)):
+            cam_prim.CreateAttribute(pre + key, Sdf.ValueTypeNames.Float).Set(float(lens.get(key, default)))
+        for i, k in enumerate(list(lens.get("k") or []) + [0.0] * 4):
+            if i < 4:
+                cam_prim.CreateAttribute(pre + f"k{i + 1}", Sdf.ValueTypeNames.Float).Set(float(k))
+        print(f"  + Lens: {path} opencvFisheye fx={lens.get('fx')} {w}x{h}")
+    elif lens:
+        raise SystemExit(f"Error: sensor lens model '{lens.get('model')}' is not supported (opencv_fisheye)")
 
     # Handle Rotation (if specified)
     rot = config.get("rotation", None)

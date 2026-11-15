@@ -28,7 +28,8 @@ sys.path.append(os.path.dirname(current_dir))
 from utils.config import load_config
 from utils.descriptor import load_descriptor
 from utils.ros2_control import controllers_yaml_path, write_controllers_yaml
-from utils.isaac_wrappers import import_urdf, apply_drive_settings, apply_initial_pose, apply_friction, apply_sensor_settings
+from utils.isaac_wrappers import (import_urdf, apply_drive_settings, apply_physx_mimic, apply_collision_approximation,
+                                  apply_initial_pose, apply_friction, apply_sensor_settings)
 from utils.isaac_ros2 import create_ros2_bridge
 
 def write_ros2_control_yaml(config_data, args, xacro_args, usd_path):
@@ -92,6 +93,8 @@ def main():
 
         # Apply Settings
         apply_drive_settings(stage, prim_path, config_data, os.path.abspath(urdf_path))
+        apply_physx_mimic(stage, prim_path, config_data)
+        apply_collision_approximation(stage, prim_path, config_data, os.path.abspath(urdf_path))
         apply_initial_pose(stage, prim_path, config_data, os.path.abspath(urdf_path))
         apply_friction(stage, prim_path, config_data, os.path.abspath(urdf_path))
         apply_sensor_settings(stage, prim_path, config_data)

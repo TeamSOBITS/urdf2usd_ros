@@ -39,6 +39,10 @@ def load_config(robot=None, path=None, urdf=None, usd=None, package_paths=None, 
     for entry in package_paths or []:
         name, _, pkg_path = entry.partition("=")
         cfg.setdefault("ros_package_paths", {})[name] = pkg_path
+    # `variants: [{when: {xacro_arg: value}, set: {...}}]`: settings merged in for a robot variant
+    for variant in cfg.pop("variants", None) or []:
+        if all(str((xacro_args or {}).get(k)) == str(v) for k, v in (variant.get("when") or {}).items()):
+            merge(cfg, variant.get("set") or {})
     apply_descriptor(cfg, descriptor, xacro_args)
     ros = cfg.get("ros2") or {}
     control = ros.get("control") or {}
