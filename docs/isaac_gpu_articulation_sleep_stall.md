@@ -61,7 +61,7 @@ MBP broadphase with GPU dynamics. None of them help.
 
 ## Proposed solution
 
-- `sobits_gazebo_worlds`: author `physxArticulation:sleepThreshold = 0` on every articulation root in the
+- `sobits_sim_worlds`: author `physxArticulation:sleepThreshold = 0` on every articulation root in the
   exported USD worlds (`export_sim_formats.py`), so the asset is safe on its own.
 - `urdf2usd_ros/utils/isaac_world.py`: add `disable_articulation_sleep(stage)` and call it from the scene
   assembler next to `ensure_root_physics_scene`, so stages built from older world assets are safe too.
