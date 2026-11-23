@@ -219,6 +219,43 @@ Before running complex simulations, it is good practice to visualize and test th
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 
+### Isaac Sim runner (ROS 2 bringups)
+
+Runs Isaac Sim 6.1 on the host for the SOBITS robot bringups: the ROS 2 container drives it through the `simulation_interfaces` services of `isaacsim.ros2.sim_control` (client: `ros2 run sobits_sim_worlds isaac_sim_control.py`, bringup: `sim_minimal.launch.py simulator:=isaac`). Worlds and robot USDs come from [sobits_sim_worlds](https://github.com/TeamSOBITS/sobits_gazebo_worlds) `export/` (`<export>` below); its README lists the host prerequisites.
+
+Start the runner by hand on the host and leave it running. It enables the ROS 2 bridge and `isaacsim.ros2.sim_control`, then idles.
+The default domain is 69 (not the shell's `ROS_DOMAIN_ID`), RMW is CycloneDDS, and the CycloneDDS URI is `sobit_home/cyclonedds_local.xml` (loopback).
+
+```sh
+$ scripts/isaac_sim.sh [--headless | --viewer] [--gpu-physics] [--off GRAPH,...] [--domain 69] [--rmw rmw_cyclonedds_cpp] [--cyclonedds-uri file://…]
+$ scripts/isaac_sim.sh --world <export>/usd/rcw2026_arena.usda --robot <export>/usd/robots/sobit_home/sobit_home.usd --pose -6 1.5 0 0 --play
+```
+
+`--world` and `--robot` are for a quick host-only check without the container. The runner prints `READY …` when idle.
+`--viewer` keeps only the viewport (no Stage/Property/Console panels) and frames the camera on each spawned robot.
+PhysX runs on the CPU by default (MBP broadphase): for one robot plus a few door articulations the GPU pipeline's fixed cost dominates, measured 22 → 41 Hz `/clock` in the GUI with all sensors (RTX 3080 Ti), and the GPU articulation sleep stall cannot occur. `--gpu-physics` keeps GPU dynamics for learning workloads (many robots, tensor API). `--headless` also stops the hidden viewport from rendering.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `ISAACSIM_PYTHON` | (unset) | Python with `isaacsim` installed. Takes precedence over `ISAACLAB_DIR`. |
+| `ISAACLAB_DIR` | `~/Documents/IsaacLab` | IsaacLab checkout whose `.venv` is used through `uv run --no-sync`. |
+
+The runner adds a physics scene to every opened stage that has none on its root layer, and a `/clock` graph.
+On each spawned robot it rewrites the baked absolute `controllerConfig` path to the `<robot>_ros2_control.yaml` next to the USD.
+
+#### Performance notes
+
+Measured with `rcw2026_arena` + SOBIT HOME, all sensors, headless, RTX 3080 Ti, 20 cores (`/clock` Hz at a 1/60 s step,
+60 = real time). GPU PhysX: 24. CPU PhysX (default): 49; plus physics on the main thread (`numThreads=0`, default): 53.
+No gain from RT2 `retrace=0.1`, texture streaming off, or helper `frameSkipCount` (render products still render every
+frame, only publishing halves); asynchronous rendering stops the ROS graphs. What remains is per-sensor rendering
+(~12 ms/frame for five render products): switch off what a task does not need (`--off`, the launch's `enable_*` flags)
+or lower the resolutions in the descriptor. `--kit-arg=--/path=value`, `--cpu-threads N` and `--set GLOB:attr=value`
+are there for your own experiments.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+
 ### Test
 
 Convert a robot and check the result (articulation, DOF count, drive gains, sensors, OmniGraph node types, ros2_control YAML and graph, 120 physics frames, ROS 2 context). Run it with the Isaac Sim Python environment:

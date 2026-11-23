@@ -218,6 +218,42 @@ URDFのリンクごとの `<gazebo reference="LINK"><mu1>..</mu1><mu2>..</mu2></
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 
 
+### Isaac Simランナー（ROS 2 bringup）
+
+SOBITSロボットのbringup用にIsaac Sim 6.1をホストで動かす．ROS 2コンテナは`isaacsim.ros2.sim_control`の`simulation_interfaces`サービス経由で操作する（クライアント：`ros2 run sobits_sim_worlds isaac_sim_control.py`，bringup：`sim_minimal.launch.py simulator:=isaac`）．ワールドとロボットのUSDは[sobits_sim_worlds](https://github.com/TeamSOBITS/sobits_gazebo_worlds)の`export/`（以下`<export>`）にある．ホストの前提条件はそのREADMEを参照．
+
+ランナーはホストで手動起動し，そのまま起動したままにする．ROS 2ブリッジと`isaacsim.ros2.sim_control`を有効にしたあと，待機状態になる．
+既定のドメインは69（シェルの`ROS_DOMAIN_ID`ではない），RMWはCycloneDDS，CycloneDDSのURIは`sobit_home/cyclonedds_local.xml`（ループバック）．
+
+```sh
+$ scripts/isaac_sim.sh [--headless | --viewer] [--gpu-physics] [--off GRAPH,...] [--domain 69] [--rmw rmw_cyclonedds_cpp] [--cyclonedds-uri file://…]
+$ scripts/isaac_sim.sh --world <export>/usd/rcw2026_arena.usda --robot <export>/usd/robots/sobit_home/sobit_home.usd --pose -6 1.5 0 0 --play
+```
+
+`--world`と`--robot`は，コンテナを使わずホストだけで動作を確認する場合に使う．待機状態になると`READY …`を表示する．
+`--viewer`はビューポートだけの最小ウィンドウにし（Stage／Property／Consoleなどのパネルを隠す），生成されたロボットにカメラを向ける．
+PhysXは既定でCPUで動く（MBPブロードフェーズ）．ロボット1台とドア数枚の規模ではGPUパイプラインの固定コストが支配的で，全センサ有効のGUIで`/clock`が22→41 Hzになった（RTX 3080 Ti）．GPUアーティキュレーションのスリープ停止も起きない．学習用途（多数のロボット，tensor API）では`--gpu-physics`でGPUダイナミクスに戻す．`--headless`では非表示ビューポートの描画も止める．
+
+| 変数 | 既定値 | 説明 |
+| --- | --- | --- |
+| `ISAACSIM_PYTHON` | （未設定） | `isaacsim`がインストールされたPython．`ISAACLAB_DIR`より優先される． |
+| `ISAACLAB_DIR` | `~/Documents/IsaacLab` | `.venv`を`uv run --no-sync`で使うIsaacLabのチェックアウト． |
+
+ランナーは，開いたすべてのステージにルートレイヤーで物理シーンがなければ物理シーンを追加し，`/clock`グラフも追加する．
+生成したロボットごとに，USDの隣の`<robot>_ros2_control.yaml`を指すように，焼き込まれた絶対パスの`controllerConfig`を書き換える．
+
+#### 性能メモ
+
+`rcw2026_arena`＋SOBIT HOME，全センサ，ヘッドレス，RTX 3080 Ti，20コアで計測（ステップ1/60 sでの`/clock` Hz，60が実時間）．
+GPU PhysX: 24．CPU PhysX（既定）: 49，さらに物理をメインスレッドに（`numThreads=0`，既定）: 53．
+RT2の`retrace=0.1`，テクスチャストリーミング無効，ヘルパの`frameSkipCount`（レンダプロダクトは毎フレーム描画され，配信だけ半減）は効果なし．
+非同期レンダリングはROSグラフが止まる．残るのはセンサ描画（レンダプロダクト5つで約12 ms/フレーム）なので，タスクに不要なものを
+`--off`や launch の`enable_*`で切るか，記述子の解像度を下げる．`--kit-arg=--/path=value`，`--cpu-threads N`，`--set GLOB:attr=value`は
+各自の実験用．
+
+<p align="right">(<a href="#readme-top">上に戻る</a>)</p>
+
+
 ### テスト
 
 ロボットを変換し，結果（アーティキュレーション，自由度数，ドライブゲイン，センサー，OmniGraphノード型，ros2_controlのYAMLとグラフ，120フレームの物理演算，ROS 2コンテキスト）を検証します．Isaac SimのPython環境で実行してください．
