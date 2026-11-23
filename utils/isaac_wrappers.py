@@ -8,6 +8,7 @@ from .urdf_prepare import prepare_urdf
 from .drive_gains import subtree_inertia, links_without_inertial, resolve_gains, usd_gain, natural_frequency_hz
 from .urdf_friction import apply_link_friction
 from .initial_pose import initial_pose, apply_initial_pose_to_stage
+from .camera_info import lens_from_camera_info
 
 # ---------------------------------------------------------
 # URDF IMPORT WRAPPER
@@ -146,6 +147,7 @@ def _create_camera(stage, path, config):
 
     # Lens model (6.x OmniLensDistortion schemas): `lens: {model: opencv_fisheye, fx, fy, cx, cy, k: [k1..k4]}`
     # in pixels of image_width x image_height; k = 0 is the equidistant fisheye (r = f * theta).
+    # `lens: {camera_info: package://...yaml}` takes them from a ROS calibration file (utils/camera_info.py).
     # RTX renders it inside a circle whose diameter is the image width (corners stay empty), for any fx.
     lens = config.get("lens") or {}
     if lens.get("model") == "opencv_fisheye":
@@ -345,7 +347,11 @@ def apply_sensor_settings(stage, robot_prim_path, config_data):
                 parent_prim.SetInstanceable(False)
             full_path = sensor_prim_path(stage, link_map[parent], name)
             stype = settings.get("type")
-            if stype == "camera": _create_camera(stage, full_path, settings)
+            if stype == "camera":
+                lens = lens_from_camera_info(settings.get("lens"), int(settings.get("image_width", 640)),
+                                             int(settings.get("image_height", 480)),
+                                             config_data.get("ros_package_paths"))
+                _create_camera(stage, full_path, dict(settings, lens=lens) if lens else settings)
             elif stype == "lidar": _create_lidar(stage, full_path, settings, robot_prim_path)
             elif stype == "imu":   _create_imu(stage, full_path, settings)
         else:
