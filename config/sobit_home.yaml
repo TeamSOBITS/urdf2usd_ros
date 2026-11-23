@@ -61,11 +61,11 @@ joints:
 physx_mimic_joints: [left_left_finger_joint, right_left_finger_joint]
 
 # Per-variant settings (xacro args): YUBI gripper camera = ELP-USBFHD01M-L180 (180 deg fisheye) in its
-# 640x480 mode. KB4 (cv2.fisheye) calibration, mean of 9 ELP wrist units at 640x480, from AIRoA's
-# airoa-org/yubi-real2sim (robosuite_env/rendering/wrist_render_profiles.py, elp mean profile).
+# 640x480 mode. The calibration is yubi_description's camera_info file (the one the real usb_cam publishes:
+# mean KB4 of 9 ELP wrist units, AIRoA yubi-real2sim elp-mean-wrist-rgb).
 # RTX draws the fisheye inside a circle of the image width, the real frame is filled to its corners:
-# render 816x612 (circle radius 408 px >= the 402 px corner distance) on color_full with the principal
-# point moved by the crop offset (88, 64); sobit_home_bringup crops the 640x480 frame back onto color.
+# render 816x612 (circle radius 408 px >= the 402 px corner distance) on color_full with the principal point
+# at its centre, i.e. moved by the crop offset (88, 64); sobit_home_bringup crops the 640x480 frame back onto color.
 variants:
   - when: {hand_left_type: yubi}
     set:
@@ -77,7 +77,7 @@ variants:
             topic: hand_left_camera/color_full/image_raw
             info_topic: hand_left_camera/color_full/camera_info
             compressed_topic: hand_left_camera/color_full/image_raw/compressed
-          lens: {model: opencv_fisheye, fx: 270.47, fy: 270.47, cx: 408.5, cy: 306.5, k: [-0.0426, -0.002615, -0.0013373, 0.00012556]}
+          lens: {camera_info: "package://yubi_description/config/elp_fisheye_640x480.yaml"}
   - when: {hand_right_type: yubi}
     set:
       sensors:
@@ -88,7 +88,7 @@ variants:
             topic: hand_right_camera/color_full/image_raw
             info_topic: hand_right_camera/color_full/camera_info
             compressed_topic: hand_right_camera/color_full/image_raw/compressed
-          lens: {model: opencv_fisheye, fx: 270.47, fy: 270.47, cx: 408.5, cy: 306.5, k: [-0.0426, -0.002615, -0.0013373, 0.00012556]}
+          lens: {camera_info: "package://yubi_description/config/elp_fisheye_640x480.yaml"}
 
 # Isaac-only parameters, keyed by descriptor sensor names; frames/topics/size/rate are filled from the descriptor
 sensors:
