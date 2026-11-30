@@ -29,6 +29,14 @@ joints:
   base_r_drive_wheel_joint:
     stiffness: 0.0
     damping: 10.0
+  # Fingers: the auto gain (167 N/m from the 32 g finger) squeezes < 2 N and a 0.35 kg can slips.
+  # 1000 N/m gives ~10 N per finger at the closed target (fingers stop ~10 mm short on a can).
+  hand_joint:
+    stiffness: 1000.0
+    damping: 20.0
+  hand_sub_joint:
+    stiffness: 1000.0
+    damping: 20.0
 
 # Isaac-only parameters, keyed by descriptor sensor names; frames/topics/size/rate are filled from the descriptor
 # Camera focal_length = 20.955 / (2 tan(HFOV/2)); vertical_aperture = 20.955 * height / width
