@@ -57,7 +57,7 @@ sensors:
     horizontal_aperture: 20.955
     vertical_aperture: 11.861
     focal_length: 11.041
-    clipping_range: [0.1, 20.0]
+    clipping_range: [0.01, 20.0] # fingers and a held can sit 0.06-0.10 m from the lens
     rotation: [180, 0, 0]
     visible: false
     update_rate: 15.0 # Hz, Isaac only: the real driver runs 5 Hz; 15 is the next D405 colour mode (VLA needs >= 10)
