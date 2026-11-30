@@ -52,6 +52,7 @@ sensors:
     clipping_range: [0.1, 20.0]
     rotation: [180, 0, 0]
     visible: false
+    update_rate: 15.0 # Hz, Isaac only: the real driver runs 5 Hz; 15 is the next D405 colour mode (VLA needs >= 10)
 
   # Kachaka base cameras, 640x480, HFOV 69.4 deg (gz horizontal_fov 1.21126, gazebo.urdf.xacro camera_front_link/camera_back_link)
   camera_front:
@@ -94,6 +95,8 @@ ros2:
   use_domain_id_env: true # every ROS2Context follows the Isaac process' ROS_DOMAIN_ID (same as its controller_manager)
   publish_tf: true
   publish_joint_states: true
+  # Physics pose/twist of the chassis as nav_msgs/Odometry (stage frame), never on /tf; scripted runner ground truth
+  ground_truth: {enabled: true, topic: isaac/ground_truth, frame_id: world, child_frame_id: base_footprint}
 
   # In-process ros2_control: descriptor controllers + wheel_controller (diff_drive, replaces ROS2_MobileBase)
   control:
