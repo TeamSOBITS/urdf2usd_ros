@@ -38,6 +38,16 @@ joints:
     stiffness: 1000.0
     damping: 20.0
 
+# MuJoCo-only joint attributes (scripts/usd2mjcf.py). Wheel rotor inertia: without it the 0.2 kg wheels
+# under the kv 10 velocity actuators threw their reaction torque on the body, which reared onto the
+# body box at every start (the base has no rear support) and lurched 0.14 m past the command.
+mjcf:
+  # Elliptic cone + impratio 10: with the default pyramidal cone a closed hand let the can creep out.
+  option: {impratio: 10, cone: elliptic}
+  joints:
+    base_l_drive_wheel_joint: {armature: 0.01}
+    base_r_drive_wheel_joint: {armature: 0.01}
+
 # Isaac-only parameters, keyed by descriptor sensor names; frames/topics/size/rate are filled from the descriptor
 # Camera focal_length = 20.955 / (2 tan(HFOV/2)); vertical_aperture = 20.955 * height / width
 sensors:

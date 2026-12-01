@@ -439,12 +439,36 @@ def _home_key(mj, pose):
 def _fmt(values):
     return " ".join(f"{v:.9g}" for v in values)
 
-def export_mjcf(usd_path, mjcf_path, *, initial_pose=None, ground=False, keep_prims=None, sensors=None):
+def _joint_attrs(root, joints):
+    """Set MJCF attributes on named joints (config `mjcf.joints`); unknown joint names raise."""
+    joints = dict(joints or {})
+    for j in root.iter("joint"):
+        for k, v in joints.pop(j.get("name"), {}).items():
+            j.set(k, " ".join(str(x) for x in v) if isinstance(v, (list, tuple)) else str(v))
+    if joints:
+        raise ValueError(f"mjcf.joints: no such joints {sorted(joints)}")
+
+
+def _option_attrs(root, option):
+    """Set <option> attributes (config `mjcf.option`)."""
+    if option:
+        opt = root.find("option")
+        if opt is None:
+            opt = ET.Element("option")
+            root.insert(0, opt)
+        for k, v in option.items():
+            opt.set(k, str(v))
+
+
+def export_mjcf(usd_path, mjcf_path, *, initial_pose=None, ground=False, keep_prims=None, sensors=None,
+                joint_attrs=None, option=None):
     """Write `mjcf_path` from the robot USD; returns counts (bodies, joints, actuators, meshes, eq constraints).
 
     initial_pose: {joint: SI value} for the `home` keyframe (default: the USD drive targets).
     ground: keep a ground plane (standalone testing). keep_prims: prim paths never stripped.
     sensors: config `sensors` (descriptor-filled) for the cameras and rangefinder lidars.
+    joint_attrs: config `mjcf.joints` {joint: {attribute: value}}, MuJoCo-only (e.g. armature).
+    option: config `mjcf.option` {attribute: value} for <option> (e.g. impratio, cone).
     """
     import mujoco
     import newton
@@ -473,6 +497,8 @@ def export_mjcf(usd_path, mjcf_path, *, initial_pose=None, ground=False, keep_pr
         _drop_ground(root)
     stats = _style_geoms(root, stage)
     _rename(root, stage)
+    _joint_attrs(root, joint_attrs)
+    _option_attrs(root, option)
     dropped = _drop_mimic_actuators(root)
     act = dict(_typed_actuators(root), mimic_dropped=dropped)
     sens = _add_sensors(root, stage, sensors)
