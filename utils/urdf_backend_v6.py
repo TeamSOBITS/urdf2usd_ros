@@ -1,4 +1,5 @@
 import os
+import re
 import shutil
 import tempfile
 
@@ -13,6 +14,26 @@ def _disable_self_collision(stage, prim_path):
     for prim in Usd.PrimRange(stage.GetPrimAtPath(prim_path)):
         if prim.HasAPI(UsdPhysics.ArticulationRootAPI):
             PhysxSchema.PhysxArticulationAPI.Apply(prim).CreateEnabledSelfCollisionsAttr(False)
+
+_ABS_PATH = re.compile(r"(?<![\w.])/[^\s\"'@]+")
+
+def _relative_docs(pkg, staged):
+    """The importer's layers document the absolute path of the stage they were composed from ("Generated from
+    Composed Stage of root layer /home/..."), in the staging dir moved to pkg: make those paths relative to the layer.
+    Returns the number of layers changed."""
+    changed = 0
+    for folder, _, files in os.walk(pkg):
+        for name in files:
+            if not name.endswith((".usd", ".usda", ".usdc")):
+                continue
+            layer = Sdf.Layer.FindOrOpen(os.path.join(folder, name))
+            doc = layer.documentation if layer else ""
+            new = _ABS_PATH.sub(lambda m: os.path.relpath(m.group(0).replace(staged, pkg, 1), folder), doc)
+            if new != doc:
+                layer.documentation = new
+                layer.Save()
+                changed += 1
+    return changed
 
 def import_urdf(urdf_path, usd_path, config_data=None):
     """Import via URDFImporter (6.x). Returns the default prim path; USD ends up at usd_path.
@@ -53,6 +74,7 @@ def import_urdf(urdf_path, usd_path, config_data=None):
         if os.path.exists(final_pkg):
             shutil.rmtree(final_pkg)
         shutil.move(pkg_dir, final_pkg)
+        _relative_docs(final_pkg, pkg_dir)
         main = os.path.join(final_pkg, os.path.basename(main))
     finally:
         shutil.rmtree(staging, ignore_errors=True)
