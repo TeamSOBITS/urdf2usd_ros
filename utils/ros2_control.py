@@ -5,6 +5,7 @@ import os
 import yaml
 
 NODE_TYPE = "isaacsim.ros2.control.ROS2ControlManager"
+CONFIG_ATTR = "inputs:controllerConfig"
 EXTENSION = "isaacsim.ros2.control"
 JSB = "joint_state_broadcaster"
 JTC = "joint_trajectory_controller/JointTrajectoryController"
@@ -193,3 +194,34 @@ def pin_ros_env(domain_id, rmw="rmw_fastrtps_cpp"):
     if changed:
         print(f"Note: ROS env pinned to {want} (was {changed})", flush=True)  # flushed before an execv
     os.environ.update(want)
+
+
+def resolve_controller_config(prim):
+    """Make inputs:controllerConfig an existing absolute path: the node hands it to ROS as --params-file, which
+    resolves a relative path against the working directory. A relative value is taken relative to the layers of the
+    prim (as written by urdf2usd_ros), a missing absolute one (baked on another machine) by its file name."""
+    attr = prim.GetAttribute(CONFIG_ATTR)
+    value = attr.Get() if attr else None
+    if not value or (os.path.isabs(value) and os.path.isfile(value)):
+        return
+    names = [value, os.path.basename(value)] if not os.path.isabs(value) else [os.path.basename(value)]
+    for name in names:
+        for spec in prim.GetPrimStack():
+            real = spec.layer.realPath
+            cand = os.path.normpath(os.path.join(os.path.dirname(real), name)) if real else None
+            if cand and os.path.isfile(cand):
+                from pxr import Usd
+                stage = prim.GetStage()
+                with Usd.EditContext(stage, stage.GetSessionLayer()):  # runtime only, never saved into the asset
+                    attr.Set(cand)
+                print(f"controllerConfig {prim.GetPath()}: {value} -> {cand}", flush=True)
+                return
+    print(f"warning: controllerConfig {value} missing and not found next to the layers of {prim.GetPath()}", flush=True)
+
+
+def resolve_controller_configs(stage):
+    """resolve_controller_config on every ROS2ControlManager node of the stage."""
+    from pxr import Usd
+    for p in stage.Traverse(Usd.TraverseInstanceProxies()):
+        if p.GetTypeName() == "OmniGraphNode" and p.GetAttribute("node:type").Get() == NODE_TYPE:
+            resolve_controller_config(p)

@@ -109,6 +109,7 @@ def main():
     for _ in range(10):
         app.update()
     stage = omni.usd.get_context().get_stage()
+    ros2_control.resolve_controller_configs(stage)  # relative to the USD; ROS would read it from the cwd
     robot = stage.GetPrimAtPath(prim_path)
 
     # --- articulation / DOF ---
