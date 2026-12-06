@@ -221,7 +221,7 @@ Before running complex simulations, it is good practice to visualize and test th
 
 ### Isaac Sim runner (ROS 2 bringups)
 
-Runs Isaac Sim 6.1 on the host for the SOBITS robot bringups: the ROS 2 container drives it through the `simulation_interfaces` services of `isaacsim.ros2.sim_control` (client: `ros2 run sobits_sim_worlds isaac_sim_control.py`, bringup: `sim_minimal.launch.py simulator:=isaac`). Worlds and robot USDs come from [sobits_sim_worlds](https://github.com/TeamSOBITS/sobits_gazebo_worlds) `export/` (`<export>` below); its README lists the host prerequisites.
+Runs Isaac Sim 6.1 on the host for the SOBITS robot bringups: the ROS 2 container drives it through the `simulation_interfaces` services of `isaacsim.ros2.sim_control` (client: `ros2 run sobits_sim_worlds isaac_sim_control.py`, bringup: `sim_minimal.launch.py simulator:=isaac`). Worlds and robot USDs come from [sobits_sim_worlds](https://github.com/TeamSOBITS/sobits_sim_worlds) `export/` (`<export>` below); its README lists the host prerequisites.
 
 Start the runner by hand on the host and leave it running. It enables the ROS 2 bridge and `isaacsim.ros2.sim_control`, then idles.
 The default domain is 69 (not the shell's `ROS_DOMAIN_ID`), RMW is CycloneDDS, and the CycloneDDS URI is `sobit_home/cyclonedds_local.xml` (loopback).
@@ -317,7 +317,7 @@ $ uv run --no-sync python /path/to/urdf2usd_ros/lab/run.py --robot sobit_home [-
     [--steps N] [--keep-open] [--device cpu|cuda] [--viz kit|newton_gl]
 # e.g. the RoboCup@Home arena exported by gz-usd, GUI
 $ uv run --no-sync python /path/to/urdf2usd_ros/lab/run.py --robot sobit_light --backend newton \
-    --world /path/to/sobits_gazebo_worlds/export/usd/rcw2026_arena.usda --spawn -2.5 -2.5 0.002 90 --hold --wave --viz kit --keep-open
+    --world /path/to/sobits_sim_worlds/export/usd/rcw2026_arena.usda --spawn -2.5 -2.5 0.002 90 --hold --wave --viz kit --keep-open
 ```
 Without `--viz` it runs headless. Phases run in order, `--steps` env steps each (50 Hz, default 250 = 5 s): `--hold` (default) keeps the initial pose, `--wave` moves one group by `--wave-amp` (0.25) at `--wave-hz` (0.5) and measures the tracking error. Once per simulated second it prints the root-link height, max |q − q_init| over the position-driven joints, the tracking error and a NaN check, and at the end a `[lab] SUMMARY {json}` line. It exits non-zero on NaN, a hold deviation above `--max-hold-dev` (0.05) or a tracking error above `--max-track-err` (0.05).
 

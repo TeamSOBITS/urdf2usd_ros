@@ -220,7 +220,7 @@ URDFのリンクごとの `<gazebo reference="LINK"><mu1>..</mu1><mu2>..</mu2></
 
 ### Isaac Simランナー（ROS 2 bringup）
 
-SOBITSロボットのbringup用にIsaac Sim 6.1をホストで動かす．ROS 2コンテナは`isaacsim.ros2.sim_control`の`simulation_interfaces`サービス経由で操作する（クライアント：`ros2 run sobits_sim_worlds isaac_sim_control.py`，bringup：`sim_minimal.launch.py simulator:=isaac`）．ワールドとロボットのUSDは[sobits_sim_worlds](https://github.com/TeamSOBITS/sobits_gazebo_worlds)の`export/`（以下`<export>`）にある．ホストの前提条件はそのREADMEを参照．
+SOBITSロボットのbringup用にIsaac Sim 6.1をホストで動かす．ROS 2コンテナは`isaacsim.ros2.sim_control`の`simulation_interfaces`サービス経由で操作する（クライアント：`ros2 run sobits_sim_worlds isaac_sim_control.py`，bringup：`sim_minimal.launch.py simulator:=isaac`）．ワールドとロボットのUSDは[sobits_sim_worlds](https://github.com/TeamSOBITS/sobits_sim_worlds)の`export/`（以下`<export>`）にある．ホストの前提条件はそのREADMEを参照．
 
 ランナーはホストで手動起動し，そのまま起動したままにする．ROS 2ブリッジと`isaacsim.ros2.sim_control`を有効にしたあと，待機状態になる．
 既定のドメインは69（シェルの`ROS_DOMAIN_ID`ではない），RMWはCycloneDDS，CycloneDDSのURIは`sobit_home/cyclonedds_local.xml`（ループバック）．
@@ -310,7 +310,7 @@ $ uv run --no-sync python /path/to/urdf2usd_ros/lab/run.py --robot sobit_home [-
     [--steps N] [--keep-open] [--device cpu|cuda] [--viz kit|newton_gl]
 # 例: gz-usdで出力したRoboCup@Homeアリーナ，GUIあり
 $ uv run --no-sync python /path/to/urdf2usd_ros/lab/run.py --robot sobit_light --backend newton \
-    --world /path/to/sobits_gazebo_worlds/export/usd/rcw2026_arena.usda --spawn -2.5 -2.5 0.002 90 --hold --wave --viz kit --keep-open
+    --world /path/to/sobits_sim_worlds/export/usd/rcw2026_arena.usda --spawn -2.5 -2.5 0.002 90 --hold --wave --viz kit --keep-open
 ```
 `--viz` を付けなければヘッドレスで実行します．フェーズは順に各 `--steps` 環境ステップ（50 Hz，既定250 = 5秒）実行します: `--hold`（既定）は初期姿勢を保持し，`--wave` は1つのグループを `--wave-amp`（0.25）・`--wave-hz`（0.5）で動かして追従誤差を測ります．シミュレーション1秒ごとにルートリンクの高さ，位置制御関節の max |q − q_init|，追従誤差，NaNチェックを表示し，最後に `[lab] SUMMARY {json}` を出力します．NaN，`--max-hold-dev`（0.05）を超える保持偏差，`--max-track-err`（0.05）を超える追従誤差のいずれかで非ゼロ終了します．
 
