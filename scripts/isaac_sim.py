@@ -140,19 +140,23 @@ def prepare_stage(stage, cpu_physics=False, physics_hz=None, scene_attrs=()):
 
 
 def fix_control_config(prim):
+    """Make inputs:controllerConfig an existing absolute path: the node hands it to ROS as --params-file, which
+    resolves a relative path against the working directory. A relative value is taken relative to the layers of the
+    prim (as written by urdf2usd_ros), a missing absolute one (baked on another machine) by its file name."""
     attr = prim.GetAttribute("inputs:controllerConfig")
     value = attr.Get() if attr else None
-    if not value or os.path.isfile(value):
+    if not value or (os.path.isabs(value) and os.path.isfile(value)):
         return
-    name = os.path.basename(value)
-    for spec in prim.GetPrimStack():
-        real = spec.layer.realPath
-        cand = os.path.join(os.path.dirname(real), name) if real else None
-        if cand and os.path.isfile(cand):
-            attr.Set(cand)
-            print(f"controllerConfig {prim.GetPath()}: {value} -> {cand}", flush=True)
-            return
-    print(f"warning: controllerConfig {value} missing and no {name} next to the layers of {prim.GetPath()}", flush=True)
+    names = [value, os.path.basename(value)] if not os.path.isabs(value) else [os.path.basename(value)]
+    for name in names:
+        for spec in prim.GetPrimStack():
+            real = spec.layer.realPath
+            cand = os.path.normpath(os.path.join(os.path.dirname(real), name)) if real else None
+            if cand and os.path.isfile(cand):
+                attr.Set(cand)
+                print(f"controllerConfig {prim.GetPath()}: {value} -> {cand}", flush=True)
+                return
+    print(f"warning: controllerConfig {value} missing and not found next to the layers of {prim.GetPath()}", flush=True)
 
 
 def fix_subtree(prim, domain, noted):

@@ -243,6 +243,8 @@ def main():
         replaced = sorted(g for g in gnames if g.startswith("ROS2_Ctrl_") or g == "ROS2_JointStates"
                           or (g == "ROS2_MobileBase" and base_by_control))
         got = attr.Get() if attr else None
+        if got and not os.path.isabs(got):  # written relative to the robot USD
+            got = os.path.normpath(os.path.join(os.path.dirname(stage.GetRootLayer().realPath), got))
         check("ros2_control graph", got == control_yaml and not replaced,
               replaced[:3] or (f"controllerConfig {got}" if got != control_yaml else "ROS2_Control -> " + os.path.basename(got)))
     else:

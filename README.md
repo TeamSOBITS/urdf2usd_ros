@@ -241,7 +241,7 @@ PhysX runs on the CPU by default (MBP broadphase): for one robot plus a few door
 | `ISAACLAB_DIR` | `~/Documents/IsaacLab` | IsaacLab checkout whose `.venv` is used through `uv run --no-sync`. |
 
 The runner adds a physics scene to every opened stage that has none on its root layer, and a `/clock` graph.
-On each spawned robot it rewrites the baked absolute `controllerConfig` path to the `<robot>_ros2_control.yaml` next to the USD.
+On each spawned robot it resolves `controllerConfig` to an absolute path (the node passes it to ROS as `--params-file`, which would resolve a relative path against the working directory): the converter writes it relative to the robot USD, and an absolute path baked on another machine falls back to the `<robot>_ros2_control.yaml` next to the USD.
 
 #### Performance notes
 
