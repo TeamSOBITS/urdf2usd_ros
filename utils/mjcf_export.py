@@ -141,6 +141,12 @@ def _drop_ground(root):
             if g.get("type") == "plane" and g.get("name", "").startswith("ground_plane"):
                 parent.remove(g)
 
+def _drop_contact_gap(root):
+    """Newton writes gap="0.1" (its contact margin) with margin 0 on every geom; MuJoCo activates a contact only when
+    distance < margin - gap, i.e. past 10 cm of penetration, so grasped objects slip through the fingers. MuJoCo's
+    default (gap 0, margin 0) makes contacts act on touch. Returns the number of geoms changed (defaults included)."""
+    return sum(g.attrib.pop("gap", None) is not None for g in root.iter("geom"))
+
 NAME_REFS = {"body": ("body", "body1", "body2"), "joint": ("joint", "joint1", "joint2")}
 
 def _rename(root, stage):
@@ -495,6 +501,7 @@ def export_mjcf(usd_path, mjcf_path, *, initial_pose=None, ground=False, keep_pr
     _check_compiler(root)
     if not ground:
         _drop_ground(root)
+    gaps = _drop_contact_gap(root)
     stats = _style_geoms(root, stage)
     _rename(root, stage)
     _joint_attrs(root, joint_attrs)
@@ -517,5 +524,5 @@ def export_mjcf(usd_path, mjcf_path, *, initial_pose=None, ground=False, keep_pr
                 position=act["position"], velocity=act["velocity"], mimic_dropped=act["mimic_dropped"], cameras=sens["cameras"],
                 lidars=sens["lidars"], lidar_plugins=sens["plugin_lidars"], rangefinders=sens["rangefinders"],
                 ray_transparent=sens["ray_transparent"], colliders=stats["collision"], rgba_from_material=stats["material"],
-                rgba_default=stats["default"], frictionless=stats["frictionless"],
+                rgba_default=stats["default"], frictionless=stats["frictionless"], gap_dropped=gaps,
                 size_mb=round(os.path.getsize(mjcf_path) / 1e6, 1))
