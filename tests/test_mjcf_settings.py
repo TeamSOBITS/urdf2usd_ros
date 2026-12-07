@@ -9,7 +9,7 @@ sys.path.insert(0, ROOT)
 
 import yaml
 
-from utils.mjcf_export import _joint_attrs, _option_attrs
+from utils.mjcf_export import _joint_attrs, _keep_multiccd, _option_attrs
 
 XML = """<mujoco><option gravity="0 0 -9.81"/><worldbody><body name="b">
 <joint name="wheel_l" axis="0 1 0"/><joint name="wheel_r" axis="0 1 0"/><joint name="arm"/></body></worldbody></mujoco>"""
@@ -41,6 +41,14 @@ def test_option_attrs():
     _option_attrs(bare, {"cone": "elliptic"})
     assert bare[0].tag == "option" and bare[0].get("cone") == "elliptic"
     _option_attrs(bare, None)
+
+
+def test_keep_multiccd():
+    root = ET.fromstring('<mujoco><option><flag multiccd="disable"/></option></mujoco>')
+    assert _keep_multiccd(root) and root.find("option/flag") is None
+    root = ET.fromstring('<mujoco><option><flag multiccd="disable" energy="enable"/></option></mujoco>')
+    assert _keep_multiccd(root) and root.find("option/flag").attrib == {"energy": "enable"}
+    assert not _keep_multiccd(ET.fromstring(XML))
 
 
 def test_sobit_light_config():

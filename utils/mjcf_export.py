@@ -147,6 +147,18 @@ def _drop_contact_gap(root):
     default (gap 0, margin 0) makes contacts act on touch. Returns the number of geoms changed (defaults included)."""
     return sum(g.attrib.pop("gap", None) is not None for g in root.iter("geom"))
 
+def _keep_multiccd(root):
+    """Newton writes <flag multiccd="disable"/>. MuJoCo then keeps one contact point between two convex meshes, so a
+    box on a mesh table sinks about 2 cm and a thin plate falls through (sobits_sim_worlds ADR 0005). MuJoCo's default
+    (multiccd on) gives several points. Returns True when the flag was removed."""
+    opt = root.find("option")
+    flag = None if opt is None else opt.find("flag")
+    if flag is None or flag.attrib.pop("multiccd", None) is None:
+        return False
+    if not flag.attrib:
+        opt.remove(flag)
+    return True
+
 NAME_REFS = {"body": ("body", "body1", "body2"), "joint": ("joint", "joint1", "joint2")}
 
 def _rename(root, stage):
@@ -502,6 +514,7 @@ def export_mjcf(usd_path, mjcf_path, *, initial_pose=None, ground=False, keep_pr
     if not ground:
         _drop_ground(root)
     gaps = _drop_contact_gap(root)
+    multiccd = _keep_multiccd(root)
     stats = _style_geoms(root, stage)
     _rename(root, stage)
     _joint_attrs(root, joint_attrs)
@@ -524,5 +537,5 @@ def export_mjcf(usd_path, mjcf_path, *, initial_pose=None, ground=False, keep_pr
                 position=act["position"], velocity=act["velocity"], mimic_dropped=act["mimic_dropped"], cameras=sens["cameras"],
                 lidars=sens["lidars"], lidar_plugins=sens["plugin_lidars"], rangefinders=sens["rangefinders"],
                 ray_transparent=sens["ray_transparent"], colliders=stats["collision"], rgba_from_material=stats["material"],
-                rgba_default=stats["default"], frictionless=stats["frictionless"], gap_dropped=gaps,
+                rgba_default=stats["default"], frictionless=stats["frictionless"], gap_dropped=gaps, multiccd_kept=multiccd,
                 size_mb=round(os.path.getsize(mjcf_path) / 1e6, 1))
