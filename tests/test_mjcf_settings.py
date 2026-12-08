@@ -9,7 +9,7 @@ sys.path.insert(0, ROOT)
 
 import yaml
 
-from utils.mjcf_export import _joint_attrs, _option_attrs
+from utils.mjcf_export import _flush_subnormals, _joint_attrs, _option_attrs
 
 XML = """<mujoco><option gravity="0 0 -9.81"/><worldbody><body name="b">
 <joint name="wheel_l" axis="0 1 0"/><joint name="wheel_r" axis="0 1 0"/><joint name="arm"/></body></worldbody></mujoco>"""
@@ -41,6 +41,14 @@ def test_option_attrs():
     _option_attrs(bare, {"cone": "elliptic"})
     assert bare[0].tag == "option" and bare[0].get("cone") == "elliptic"
     _option_attrs(bare, None)
+
+
+def test_flush_subnormals():
+    root = ET.fromstring('<mujoco><asset><mesh name="m" vertex="0.5 -2.3e-40 1e-38 0" normal="7.7e-34 3.4e-40 1 0"/>'
+                         '</asset></mujoco>')
+    assert _flush_subnormals(root) == 3
+    m = root.find("asset/mesh")
+    assert m.get("vertex") == "0.5 0 0 0" and m.get("normal") == "7.7e-34 0 1 0"
 
 
 def test_sobit_light_config():

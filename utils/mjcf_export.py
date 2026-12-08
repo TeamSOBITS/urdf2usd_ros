@@ -449,6 +449,28 @@ def _joint_attrs(root, joints):
         raise ValueError(f"mjcf.joints: no such joints {sorted(joints)}")
 
 
+FLT_MIN = 1.1754944e-38
+
+
+def _flush_subnormals(root):
+    """Write float32-subnormal mesh data as 0: MuJoCo parses it with strtof, which rejects such values
+    ("number is too large"); SOBIT PRO's lidar base mesh has vertex coordinates of ~1e-40. Returns the count."""
+    count = 0
+    for mesh in root.iter("mesh"):
+        for attr in ("vertex", "normal", "texcoord"):
+            text = mesh.get(attr)
+            if not text:
+                continue
+            vals = text.split()
+            tiny = [i for i, v in enumerate(vals) if 0.0 < abs(float(v)) < FLT_MIN]
+            for i in tiny:
+                vals[i] = "0"
+            if tiny:
+                mesh.set(attr, " ".join(vals))
+                count += len(tiny)
+    return count
+
+
 def _option_attrs(root, option):
     """Set <option> attributes (config `mjcf.option`)."""
     if option:
@@ -496,6 +518,9 @@ def export_mjcf(usd_path, mjcf_path, *, initial_pose=None, ground=False, keep_pr
     if not ground:
         _drop_ground(root)
     stats = _style_geoms(root, stage)
+    flushed = _flush_subnormals(root)
+    if flushed:
+        print(f"  - {flushed} subnormal mesh value(s) written as 0")
     _rename(root, stage)
     _joint_attrs(root, joint_attrs)
     _option_attrs(root, option)
