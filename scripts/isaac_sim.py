@@ -287,6 +287,10 @@ def main():
     if args.viewer:
         cfg.update({"window_width": 1280, "window_height": 800})
     app = SimulationApp(cfg)
+    import carb.settings
+    # No reference grid: Kit draws it in the viewport and in camera render products (it showed on the horizon of an
+    # open world); Gazebo and MuJoCo have none.
+    carb.settings.get_settings().set_bool("/app/viewport/grid/enabled", False)
     try:
         run(app, args)
     except KeyboardInterrupt:
