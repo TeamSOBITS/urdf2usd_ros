@@ -15,7 +15,7 @@
 
 ROS 2対応のモバイルマニピュレータ用URDFを，物理駆動設定（Physics Drives）やセンサー設定を含んだ状態で，NVIDIA Isaac Sim用のUSDファイルへ変換する汎用ツールです．
 
-**Isaac Sim 5.0〜6.1** に対応しています（[互換性表](#compatibility)を参照）．
+**Isaac Sim 5.0〜6.2** に対応しています（[互換性表](#compatibility)を参照）．
 
 **主な機能:**
 - **ワンコマンド変換:** URDFからUSDへの変換を1行のコマンドで実行可能．
@@ -44,7 +44,7 @@ ROS 2対応のモバイルマニピュレータ用URDFを，物理駆動設定�
 | Ubuntu    | 22.04 / 24.04           |
 | ROS       | 任意のROS 2ディストリビューション |
 | Python    | 3.12                    |
-| Isaac Sim | 5.0.0 - 6.1.0           |
+| Isaac Sim | 5.0.0 - 6.2.0           |
 
 
 > [!NOTE]
@@ -62,6 +62,7 @@ ROS 2対応のモバイルマニピュレータ用URDFを，物理駆動設定�
 | 5.1       | 3.11   | `URDFParseAndImportFile`（従来）   | PhysX         | 本環境では未検証     |
 | 6.0       | 3.12   | `URDFImporter`（`urdf-usd-converter`） | RTX      | 想定どおり動作する見込み（6.1と同一API），本環境では未検証 |
 | 6.1       | 3.12   | `URDFImporter`（`urdf-usd-converter`） | RTX      | 検証済み            |
+| 6.2       | 3.12   | `URDFImporter`（`urdf-usd-converter`） | RTX      | 検証済み（ジョイントは`<robot>/Physics`以下に作成される．テンソルビューは最初に1物理ステップが必要） |
 
 インストールされている`isaacsim`のバージョンから，バックエンドが自動で選択されます（[isaac_version.py](utils/isaac_version.py)）．
 
