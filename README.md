@@ -22,6 +22,7 @@ Compatible with **Isaac Sim 5.0 to 6.2** (see the [compatibility table](#compati
 - **Mobile Base Ready:** Automatically configures floating bases and velocity-driven wheels for navigation.
 - **Sensor Injection:** Easily configure Cameras, Lidars, and IMUs via YAML configuration files.
 - **Namespace Handling:** Fully supports ROS namespaces for multi-robot simulations.
+- **Isaac Sim runner:** besides converting, this is the host-side package that runs Isaac Sim for the ROS 2 bringups (`scripts/isaac_sim.sh`, see [Isaac Sim runner](#isaac-sim-runner-ros-2-bringups)). It runs in Isaac Sim's Python on the host, not in the ROS 2 container, and shares the exporter's `utils/` (ros2_control config, bundled ROS, world loading), so the exported USD and the running sim stay in step. sobits_sim_worlds' `sim_minimal` (`simulator:=isaac`) drives it over ROS 2 services.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

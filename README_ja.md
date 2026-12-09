@@ -22,6 +22,7 @@ ROS 2対応のモバイルマニピュレータ用URDFを，物理駆動設定�
 - **モバイルベース対応:** フローティングベース（浮遊ベース）およびナビゲーション用の速度制御ホイールを自動設定．
 - **センサーの注入:** カメラ，LiDAR，IMUの設定をYAMLファイル経由で簡単に追加可能．
 - **名前空間（Namespace）対応:** マルチロボットシミュレーションのためのROS名前空間を完全サポート．
+- **Isaac Simランナー:** 変換に加え，ROS 2 bringup用にIsaac Simを動かすホスト側のパッケージでもあります（`scripts/isaac_sim.sh`，[Isaac Simランナー](#isaac-simランナーros-2-bringup)を参照）．ROS 2コンテナではなくホストのIsaac SimのPythonで動き，エクスポータと同じ`utils/`（ros2_control設定，同梱ROS，ワールド読み込み）を使うため，エクスポートしたUSDと実行中のシミュレーションが一致します．sobits_sim_worldsの`sim_minimal`（`simulator:=isaac`）がROS 2サービス経由で操作します．
 
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 
