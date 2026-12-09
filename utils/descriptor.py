@@ -80,6 +80,11 @@ def _camera_cfg(desc, cam):
            "pcl": {"enabled": bool(depth and depth.points_topic)}}
     if depth and depth.points_topic:
         cfg["pcl"]["topic"] = depth.points_topic
+    if color and depth:
+        # One simulated camera renders both streams from the colour frame (parent_link), so depth, its
+        # camera_info and the point cloud carry that frame, not the descriptor's depth frame (a real
+        # sensor's depth imager sits elsewhere: 24 mm on SOBIT HOME's head camera).
+        cfg["depth"]["frame_id"] = frame
     for key, val in (("image_width", main.width), ("image_height", main.height), ("update_rate", main.fps)):
         if val:
             cfg[key] = float(val) if key == "update_rate" else val
