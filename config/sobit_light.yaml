@@ -50,10 +50,14 @@ mjcf:
 
 # Isaac-only parameters, keyed by descriptor sensor names; frames/topics/size/rate are filled from the descriptor
 # Camera focal_length = 20.955 / (2 tan(HFOV/2)); vertical_aperture = 20.955 * height / width
+# Depth: Isaac renders 32FC1 metres, so it publishes on the float topic and sobit_light_bringup's robot.launch.py
+# (sobits_sim_worlds' sim_depth_to_mm) republishes the descriptor's raw topic in 16UC1 millimetres, 0 outside the
+# camera's range, as the real driver does. clipping_range stays wide: it would clip the colour image too
 sensors:
   # RealSense D435 colour, 1280x720, HFOV 69.4 deg (gz horizontal_fov 1.21126, gazebo.urdf.xacro)
   # RealSense D435 as the driver runs it: colour default 640x480 @ 30, depth 640x480 @ 15 (4:3 -> vertical aperture 15.716)
   head_camera:
+    depth: {topic: head_camera/depth/image_rect_float}
     horizontal_aperture: 20.955
     vertical_aperture: 15.716
     focal_length: 15.131
@@ -64,6 +68,7 @@ sensors:
   # RealSense D405, 640x480, HFOV 87 deg (datasheet; the gz sensor uses 69.4 deg)
   # RealSense D405 as the driver runs it: 848x480 @ 5 Hz, HFOV 87 deg (aspect 848/480 -> vertical aperture 11.861)
   hand_camera:
+    depth: {topic: hand_camera/depth/image_rect_float}
     horizontal_aperture: 20.955
     vertical_aperture: 11.861
     focal_length: 11.041
