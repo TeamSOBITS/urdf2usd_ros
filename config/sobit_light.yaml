@@ -57,7 +57,7 @@ sensors:
   # RealSense D435 colour, 1280x720, HFOV 69.4 deg (gz horizontal_fov 1.21126, gazebo.urdf.xacro)
   # RealSense D435 as the driver runs it: colour default 640x480 @ 30, depth 640x480 @ 15 (4:3 -> vertical aperture 15.716)
   head_camera:
-    depth: {topic: head_camera/depth/image_rect_float}
+    depth: {topic: head_camera/depth/image_float}
     horizontal_aperture: 20.955
     vertical_aperture: 15.716
     focal_length: 15.131
@@ -68,7 +68,7 @@ sensors:
   # RealSense D405, 640x480, HFOV 87 deg (datasheet; the gz sensor uses 69.4 deg)
   # RealSense D405 as the driver runs it: 848x480 @ 5 Hz, HFOV 87 deg (aspect 848/480 -> vertical aperture 11.861)
   hand_camera:
-    depth: {topic: hand_camera/depth/image_rect_float}
+    depth: {topic: hand_camera/depth/image_float}
     horizontal_aperture: 20.955
     vertical_aperture: 11.861
     focal_length: 11.041
