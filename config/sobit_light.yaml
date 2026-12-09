@@ -85,6 +85,9 @@ sensors:
     clipping_range: [0.1, 20.0]
     rotation: [180, 0, 0]
     visible: false
+    # MuJoCo: the lens sits 1.1 cm (rear 0.8 cm) behind the Kachaka shell mesh, which has no window; 2 cm puts the
+    # MJCF camera outside it (gz and Isaac clip the shell with the 0.1 m near plane)
+    mujoco: {forward_offset: 0.02}
 
   camera_rear:
     horizontal_aperture: 20.955
@@ -93,6 +96,9 @@ sensors:
     clipping_range: [0.1, 20.0]
     rotation: [180, 0, 0]
     visible: false
+    # MuJoCo: the lens sits 1.1 cm (rear 0.8 cm) behind the Kachaka shell mesh, which has no window; 2 cm puts the
+    # MJCF camera outside it (gz and Isaac clip the shell with the 0.1 m near plane)
+    mujoco: {forward_offset: 0.02}
 
   lidar:
     implementation: "rtx"
