@@ -350,6 +350,8 @@ def run(app, args):
             prim = stage.GetPrimAtPath(path) if path.IsPrimPath() or path.IsAbsoluteRootPath() else None
             if path.IsPrimPath() and path.GetParentPath().IsAbsoluteRootPath():
                 if report_entity(path, prim):
+                    if is_robot(prim):
+                        teleport.note_spawn(prim)
                     graphs_off(prim, node.get_parameter("graphs_off").value)
                     set_attrs(prim, args.set)
                     # Objects spawned by world resets must not steal the view; --camera pins it.
@@ -359,6 +361,8 @@ def run(app, args):
                 fix_subtree(prim, args.domain, state["noted"])
 
     node = param_node(args.off)
+    from utils.robot_teleport import RobotTeleport
+    teleport = RobotTeleport(node, ctx.get_stage)
     sub = ctx.get_stage_event_stream().create_subscription_to_pop_by_type(  # noqa: F841  keep alive
         int(omni.usd.StageEventType.OPENED), on_opened)
     stage = handle_opened()
