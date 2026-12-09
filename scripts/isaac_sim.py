@@ -140,19 +140,8 @@ def prepare_stage(stage, cpu_physics=False, physics_hz=None, scene_attrs=()):
 
 
 def fix_control_config(prim):
-    attr = prim.GetAttribute("inputs:controllerConfig")
-    value = attr.Get() if attr else None
-    if not value or os.path.isfile(value):
-        return
-    name = os.path.basename(value)
-    for spec in prim.GetPrimStack():
-        real = spec.layer.realPath
-        cand = os.path.join(os.path.dirname(real), name) if real else None
-        if cand and os.path.isfile(cand):
-            attr.Set(cand)
-            print(f"controllerConfig {prim.GetPath()}: {value} -> {cand}", flush=True)
-            return
-    print(f"warning: controllerConfig {value} missing and no {name} next to the layers of {prim.GetPath()}", flush=True)
+    from utils.ros2_control import resolve_controller_config
+    resolve_controller_config(prim)
 
 
 def fix_subtree(prim, domain, noted):

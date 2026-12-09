@@ -240,7 +240,7 @@ PhysXは既定でCPUで動く（MBPブロードフェーズ）．ロボット1�
 | `ISAACLAB_DIR` | `~/Documents/IsaacLab` | `.venv`を`uv run --no-sync`で使うIsaacLabのチェックアウト． |
 
 ランナーは，開いたすべてのステージにルートレイヤーで物理シーンがなければ物理シーンを追加し，`/clock`グラフも追加する．
-生成したロボットごとに，USDの隣の`<robot>_ros2_control.yaml`を指すように，焼き込まれた絶対パスの`controllerConfig`を書き換える．
+生成したロボットごとに`controllerConfig`を絶対パスに解決する（ノードはROSに`--params-file`として渡し，相対パスは作業ディレクトリ基準になるため）．変換器はロボットUSDからの相対パスを書き込み，他のマシンで焼き込まれた絶対パスはUSDの隣の`<robot>_ros2_control.yaml`にフォールバックする．
 
 #### 性能メモ
 

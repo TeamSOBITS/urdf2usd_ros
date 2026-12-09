@@ -52,6 +52,11 @@ def _ros2_control_yaml(ros_config):
         return None
     return path
 
+def _relative_to_layer(stage, path):
+    """path relative to the edit target layer's directory (unchanged for an anonymous layer)."""
+    real = stage.GetEditTarget().GetLayer().realPath
+    return os.path.relpath(path, os.path.dirname(real)).replace(os.sep, "/") if real else path
+
 def create_ros2_bridge(stage, robot_prim_path, config_data):
     ros_config = config_data.get("ros2", {})
     if not ros_config.get("enabled", False):
@@ -727,7 +732,8 @@ def create_ros2_bridge(stage, robot_prim_path, config_data):
                     # The robot prim, not the root link: a referenced robot's root link path no longer matches
                     # the physics articulation pattern, the node resolves the single ArticulationRootAPI below it
                     ("ControlManager.inputs:targetPrim", [Sdf.Path(robot_prim_path)]),
-                    ("ControlManager.inputs:controllerConfig", control_yaml),
+                    # Relative to this layer (isaac_sim.py resolves it at spawn): the USD moves between machines
+                    ("ControlManager.inputs:controllerConfig", _relative_to_layer(stage, control_yaml)),
                     ("ControlManager.inputs:namespace", ros_config.get("namespace", "")),
                     # Off by default: the synthesized URDF references meshes in a host temp dir, the ROS side
                     # serves robot_description from the description package instead
