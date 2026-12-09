@@ -64,10 +64,13 @@ mjcf:
     wheel_b_r_drive_joint: {armature: 0.01}
 
 # Isaac-only parameters, keyed by descriptor sensor names; frames/topics/size/rate are filled from the descriptor
+# Depth: Isaac renders 32FC1 metres, so it publishes on the float topic and sobit_pro_bringup's robot.launch.py
+# (convert_metric) republishes the descriptor's raw topic in 16UC1 millimetres, as the real drivers do
 # Camera focal_length = 20.955 / (2 tan(HFOV/2)); vertical_aperture = 20.955 * height / width
 sensors:
   # ASUS Xtion, 640x480, HFOV 58 deg (4:3 -> vertical aperture 15.716)
   head_camera:
+    depth: {topic: head_camera/depth/image_float}
     horizontal_aperture: 20.955
     vertical_aperture: 15.716
     focal_length: 18.902
@@ -77,6 +80,7 @@ sensors:
 
   # RealSense D405 as the driver runs it: 848x480 @ 5 Hz, HFOV 87 deg (aspect 848/480 -> vertical aperture 11.861)
   hand_camera:
+    depth: {topic: hand_camera/depth/image_rect_float}
     horizontal_aperture: 20.955
     vertical_aperture: 11.861
     focal_length: 11.041
@@ -86,6 +90,7 @@ sensors:
 
   # RealSense D415, 640x480, HFOV 65 deg (datasheet; colour and depth alike)
   plate_camera:
+    depth: {topic: plate_camera/depth/image_rect_float}
     horizontal_aperture: 20.955
     vertical_aperture: 15.716
     focal_length: 16.446
