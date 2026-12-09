@@ -91,8 +91,12 @@ variants:
           lens: {camera_info: "package://yubi_description/config/elp_fisheye_640x480.yaml"}
 
 # Isaac-only parameters, keyed by descriptor sensor names; frames/topics/size/rate are filled from the descriptor
+# Depth: Isaac renders 32FC1 metres, so it publishes on the float topic and sobit_home_bringup's robot.launch.py
+# (sobits_sim_worlds' sim_depth_to_mm) republishes the descriptor's raw topic in 16UC1 millimetres, 0 outside the
+# camera's range, as the real driver does. clipping_range stays wide: it would clip the colour image too
 sensors:
   head_camera:
+    depth: {topic: head_camera/depth/image_float}
     horizontal_aperture: 20.955
     vertical_aperture: 11.78
     focal_length: 15.0
