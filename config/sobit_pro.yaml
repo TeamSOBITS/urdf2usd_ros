@@ -81,7 +81,7 @@ sensors:
 
   # RealSense D405 as the driver runs it: 848x480 @ 5 Hz, HFOV 87 deg (aspect 848/480 -> vertical aperture 11.861)
   hand_camera:
-    depth: {topic: hand_camera/depth/image_rect_float}
+    depth: {topic: hand_camera/depth/image_float}
     horizontal_aperture: 20.955
     vertical_aperture: 11.861
     focal_length: 11.041
@@ -91,7 +91,7 @@ sensors:
 
   # RealSense D415, 640x480, HFOV 65 deg (datasheet; colour and depth alike)
   plate_camera:
-    depth: {topic: plate_camera/depth/image_rect_float}
+    depth: {topic: plate_camera/depth/image_float}
     horizontal_aperture: 20.955
     vertical_aperture: 15.716
     focal_length: 16.446
