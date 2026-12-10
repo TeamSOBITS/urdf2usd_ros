@@ -1,0 +1,98 @@
+# Floating grippers (YUBI lab / official or EN02-OP) + head camera, no robot (yubi_floating_description):
+# teleoperated data collection in Isaac Sim and MuJoCo (sobits_teleop floating_collect.launch.py).
+# One conversion per end effector: --xacro-arg hand=yubi|en02_op (descriptor variant), the URDF from
+#   xacro yubi_floating.urdf.xacro hand:=<hand> variant:=<lab|official> simulator:=isaac
+# Machine paths (files_path, ros_package_paths) go in the git-ignored yubi_floating.local.yaml or --urdf/--usd.
+robot_descriptor: yubi_floating
+# The rig floats by its own joints; the root is anchored (a free root falls under gravity)
+fix_base: true
+# No gravity on the rig, as in Gazebo (gazebo.xacro): its links stand in for tracked poses
+disable_gravity: true
+# Followers that get a PhysX mimic constraint from their URDF <mimic> (absent joints are ignored)
+physx_mimic_joints: [left_left_finger_joint, right_left_finger_joint, hand_left_finger_r_mcp_joint, hand_right_finger_r_mcp_joint]
+
+# Teleop ready pose: head at eye height, hands above table height (a floor start wedges the hands under tables)
+initial_pose:
+  head_float_z_joint: 1.2
+  left_float_y_joint: 0.2
+  left_float_z_joint: 0.9
+  right_float_y_joint: -0.2
+  right_float_z_joint: 0.9
+
+files_path:
+  urdf: /ABSOLUTE/PATH/TO/INPUT/URDF/FILE/yubi_floating.urdf
+  usd: /ABSOLUTE/PATH/TO/OUTPUT/USD/FILE/yubi_floating.usd
+
+ros_package_paths:
+  yubi_description: /ABSOLUTE/PATH/TO/yubi_description
+  en02_op_description: /ABSOLUTE/PATH/TO/en02_op_description
+  yubi_floating_description: /ABSOLUTE/PATH/TO/yubi_floating_description
+
+# The float joints stand in for tracked poses: stiff and critically damped (auto: from the carried inertia)
+default_drive:
+  mode: auto
+  natural_frequency: 15.0 # Hz
+  damping_ratio: 1.0
+  max_sag_deg: 0.2
+  max_sag_m: 0.001
+  velocity_damping: 10.0
+
+# YUBI fingers (--xacro-arg hand=yubi): armature = the geared servo's reflected rotor inertia (~0.01 kg m^2). With
+# less (0.001 too) the two light fingers turned the PhysX articulation NaN once the hand moved; gains for zeta ~1.
+# The same inertia in MuJoCo
+variants:
+  - when: {hand: yubi}
+    set:
+      joints:
+        left_right_finger_joint: {stiffness: 10.0, damping: 0.65, armature: 0.01}
+        right_right_finger_joint: {stiffness: 10.0, damping: 0.65, armature: 0.01}
+        left_left_finger_joint: {armature: 0.01}
+        right_left_finger_joint: {armature: 0.01}
+      mjcf:
+        joints:
+          left_right_finger_joint: {armature: 0.01}
+          right_right_finger_joint: {armature: 0.01}
+          left_left_finger_joint: {armature: 0.01}
+          right_left_finger_joint: {armature: 0.01}
+
+# Raw colour only: the launch republishes JPEG on <cam>/color/image_raw/compressed (as in Gazebo / MuJoCo);
+# Isaac's own compressed stream is H.264, which the Quest app and the recorder do not decode.
+sensors:
+  # 1280x720, 110 deg horizontal like Gazebo's (horizontal_fov 1.92): focal = aperture / (2 tan(0.96))
+  head_camera:
+    rgb: {topic: head_camera/color/image_raw, compressed: false}
+    horizontal_aperture: 20.955
+    vertical_aperture: 11.787
+    focal_length: 7.356
+    clipping_range: [0.05, 20.0]
+    rotation: [180, 0, 0]
+    visible: false
+  # YUBI wrist fisheye (ELP 180 deg) as a wide pinhole, as on SOBIT HOME
+  hand_left_camera:
+    rgb: {topic: hand_left_camera/color/image_raw, compressed: false}
+    horizontal_aperture: 20.955
+    vertical_aperture: 15.716
+    focal_length: 7.881
+    clipping_range: [0.01, 20.0]
+    rotation: [180, 0, 0]
+    visible: false
+  hand_right_camera:
+    rgb: {topic: hand_right_camera/color/image_raw, compressed: false}
+    horizontal_aperture: 20.955
+    vertical_aperture: 15.716
+    focal_length: 7.881
+    clipping_range: [0.01, 20.0]
+    rotation: [180, 0, 0]
+    visible: false
+
+ros2:
+  enabled: true
+  domain_id: 0
+  use_domain_id_env: true # every ROS2Context follows the Isaac process' ROS_DOMAIN_ID (same as its controller_manager)
+  publish_tf: false # robot_state_publisher owns /tf from joint_states
+  publish_joint_states: true
+  ground_truth: {enabled: false}
+  control:
+    enabled: true
+  mobile_base:
+    enabled: false
