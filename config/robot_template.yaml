@@ -21,6 +21,13 @@ import:
   # allow_missing_meshes: false # true = only warn when a package:// mesh cannot be found
   # expected_articulation_roots: 1 # only used by tests/convert_and_check.py
 
+# fix_base: true anchors the URDF root to the world (fixed rigs such as yubi_floating) as a fixed-base articulation;
+# default false = free root
+# fix_base: false
+
+# disable_gravity: true turns gravity off on every robot link (floating rigs standing in for tracked objects)
+# disable_gravity: false
+
 # Drive gains are SI: N.m/rad and N.m.s/rad (revolute), N/m and N.s/m (prismatic).
 # They are converted to USD's per-degree angular gains when written.
 default_drive:
@@ -46,6 +53,10 @@ joints:
   wheel_right_joint:
     stiffness: 0.0
     damping: 10.0
+
+  # armature (SI, kg m^2 revolute / kg prismatic): PhysX reflected inertia, steadies very light links
+  # finger_joint:
+  #   armature: 0.01
 
   # Example of a manual override for one position-controlled joint
   # arm_joint_1:

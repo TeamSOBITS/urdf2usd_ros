@@ -21,7 +21,7 @@ def import_urdf(urdf_path, usd_path, config_data=None):
             from .urdf_backend_v6 import import_urdf as backend
             return backend(tmp or urdf_path, usd_path, config_data)
         from .urdf_backend_legacy import import_urdf as backend
-        return backend(tmp or urdf_path, usd_path)
+        return backend(tmp or urdf_path, usd_path, config_data)
     finally:
         if tmp:
             os.remove(tmp)
@@ -53,6 +53,12 @@ def apply_drive_settings(stage, robot_prim_path, config_data, urdf_path=None):
             drive_api.GetDampingAttr().Set(d_usd)
             fn = f" | fn {natural_frequency_hz(k, info[name]):.1f} Hz" if info and name in info and k > 0 else ""
             print(f"  + Joint: {name} | {api_type} | k={k:.4g} d={d:.4g} (SI) | USD k={k_usd:.4g} d={d_usd:.4g}{fn}")
+        armature = ((config_data.get("joints") or {}).get(name) or {}).get("armature")
+        if armature is not None:
+            # Reflected inertia (kg m^2 / kg): regularises light links (two YUBI fingers on a floating hand gave NaN)
+            prim.AddAppliedSchema("PhysxJointAPI")
+            prim.CreateAttribute("physxJoint:armature", Sdf.ValueTypeNames.Float).Set(float(armature))
+            print(f"  + Joint: {name} | armature {float(armature):.4g}")
 
 def apply_collision_approximation(stage, robot_prim_path, config_data, urdf_path):
     """Per-link mesh collision approximation from `collision_approximation` (the import uses convex hulls).
@@ -90,6 +96,18 @@ def apply_collision_approximation(stage, robot_prim_path, config_data, urdf_path
                                 getattr(api, f"Create{attr}Attr")().Set(cast(spec[key]))
                     count += 1
         print(f"  + Collision: {link} | {token} | {count} meshes")
+
+def apply_disable_gravity(stage, robot_prim_path, config_data):
+    """`disable_gravity: true`: no gravity on any robot link (floating rigs, as their Gazebo links)."""
+    if not config_data.get("disable_gravity"):
+        return
+    n = 0
+    for prim in Usd.PrimRange(stage.GetPrimAtPath(robot_prim_path)):
+        if prim.HasAPI(UsdPhysics.RigidBodyAPI):
+            prim.AddAppliedSchema("PhysxRigidBodyAPI")
+            prim.CreateAttribute("physxRigidBody:disableGravity", Sdf.ValueTypeNames.Bool).Set(True)
+            n += 1
+    print(f"  + Gravity disabled on {n} links")
 
 def apply_physx_mimic(stage, robot_prim_path, config_data):
     """PhysX mimic constraint for the followers listed in `physx_mimic_joints` (the importer writes Newton's only)."""

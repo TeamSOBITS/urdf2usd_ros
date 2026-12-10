@@ -15,6 +15,26 @@ def _disable_self_collision(stage, prim_path):
         if prim.HasAPI(UsdPhysics.ArticulationRootAPI):
             PhysxSchema.PhysxArticulationAPI.Apply(prim).CreateEnabledSelfCollisionsAttr(False)
 
+_ROOT_APIS = ("PhysicsArticulationRootAPI", "NewtonArticulationRootAPI", "PhysxArticulationAPI")
+
+def _fixed_base_root(stage, prim_path):
+    """fix_base: the importer anchors the root link with a fixed joint but leaves the articulation root on that link,
+    so PhysX builds a floating base held by an external joint (a light rig shook and went NaN on contact). The root
+    moves to the link's parent, where PhysX makes the articulation fixed-base."""
+    for link in Usd.PrimRange(stage.GetPrimAtPath(prim_path)):
+        if not (link.HasAPI(UsdPhysics.ArticulationRootAPI) and link.HasAPI(UsdPhysics.RigidBodyAPI)):
+            continue
+        parent = link.GetParent()
+        attrs = [(a.GetName(), a.GetTypeName(), a.Get()) for a in link.GetAttributes()
+                 if a.GetName().startswith(("physxArticulation:", "newton:articulation")) and a.HasAuthoredValue()]
+        for api in _ROOT_APIS:
+            link.RemoveAppliedSchema(api)
+            parent.AddAppliedSchema(api)
+        for name, type_name, value in attrs:
+            parent.CreateAttribute(name, type_name).Set(value)
+        print(f"  + fix_base: articulation root {link.GetPath()} -> {parent.GetPath()}")
+        return
+
 _ABS_PATH = re.compile(r"(?<![\w.])/[^\s\"'@]+")
 
 def _relative_docs(pkg, staged):
@@ -57,7 +77,7 @@ def import_urdf(urdf_path, usd_path, config_data=None):
         config = URDFImporterConfig(
             urdf_path=urdf_path,
             usd_path=staging,
-            fix_base=False,
+            fix_base=bool(config_data.get("fix_base", False)),
             merge_fixed_joints=False,
             allow_self_collision=allow_self_collision,
             collision_type="Convex Hull",
@@ -99,6 +119,8 @@ def import_urdf(urdf_path, usd_path, config_data=None):
     vs = stage.GetPrimAtPath(prim_path).GetVariantSets()
     if vs.HasVariantSet("Physics"):
         vs.GetVariantSet("Physics").SetVariantSelection("physx")
+    if config_data.get("fix_base"):
+        _fixed_base_root(stage, prim_path)
     if not allow_self_collision:
         _disable_self_collision(stage, prim_path)
     stage.GetRootLayer().Save()
