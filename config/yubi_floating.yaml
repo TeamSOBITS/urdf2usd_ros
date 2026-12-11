@@ -1,5 +1,5 @@
 # Floating grippers (YUBI lab / official or EN02-OP) + head camera, no robot (yubi_floating_description):
-# teleoperated data collection in Isaac Sim and MuJoCo (sobits_teleop floating_collect.launch.py).
+# teleoperated data collection in Isaac Sim and MuJoCo (sobits_teleop.launch.py robot_name:=yubi_floating).
 # One conversion per end effector: --xacro-arg hand=yubi|en02_op (descriptor variant), the URDF from
 #   xacro yubi_floating.urdf.xacro hand:=<hand> variant:=<lab|official> simulator:=isaac
 # Machine paths (files_path, ros_package_paths) go in the git-ignored yubi_floating.local.yaml or --urdf/--usd.
