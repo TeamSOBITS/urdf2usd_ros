@@ -14,7 +14,7 @@ ros_package_paths:
 
 # Drive gains are SI (N.m/rad, N.m.s/rad; N/m, N.s/m for prismatic); converted to USD per-degree on write
 default_drive:
-  mode: auto # gains from URDF inertia, see README "Joint drive gains"
+  mode: servo # X servos from their xacro effort and velocity (actuators:), the others auto; README "Joint drive gains"
   natural_frequency: 10.0 # Hz
   damping_ratio: 1.0
   max_sag_deg: 0.5
