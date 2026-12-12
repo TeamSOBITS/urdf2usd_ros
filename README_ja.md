@@ -202,7 +202,7 @@ URDFのリンクごとの `<gazebo reference="LINK"><mu1>..</mu1><mu2>..</mu2></
 
 ### 交換可能なエンドエフェクタ
 
-ロボットの設定に `end_effectors:`（マウント、既定値、タイプごとのxacro引数）がある場合、組み合わせごとに変換する代わりに、マウントごとのvariantSetを持つ1つのUSDを作ります。`scripts/export_end_effectors.py --robot sobit_home --container <ROSコンテナ>` は、エンドエフェクタなしのロボットと、各タイプを各マウントに1つだけ付けたロボットのディスクリプタxacroを展開し（`--container` でxacroをそこで実行、メッシュパスは `package://`）、それぞれを変換して `scripts/build_end_effectors.py` で組み立てます（ベース、タイプとマウントごとのレイヤ、組み合わせごとの選択レイヤとコントローラYAML。lab と official のYUBIのように引数が衝突する組み合わせは作りません）。さらに `scripts/make_fixed_base_selection.py` で各選択レイヤのベース固定版を作ります（カップ・皿タスク用の official YUBI の調整値：パッド摩擦、腕と爪のゲイン、影なし、フラットな手の色もここにあります）。出力は `output/<robot>_ee/` で、sobits_sim_worlds の `import_robot_assets.py` がロボット本体のUSDの隣にコピーし、sobit_home_bringup が `hand_*_type`、`yubi_model`、`fix_base` から選択レイヤを選びます。
+ロボットの設定に `end_effectors:`（マウント、既定値、タイプごとのxacro引数）がある場合、組み合わせごとに変換する代わりに、マウントごとのvariantSetを持つ1つのUSDを作ります。`scripts/export_end_effectors.py --robot sobit_home --container <ROSコンテナ>` は、エンドエフェクタなしのロボットと、各タイプを各マウントに1つだけ付けたロボットのディスクリプタxacroを展開し（`--container` でxacroをそこで実行、メッシュパスは `package://`）、それぞれを変換して `scripts/build_end_effectors.py` で組み立てます（ベース、タイプとマウントごとのレイヤ、組み合わせごとの選択レイヤとコントローラYAML。lab と official のYUBIのように引数が衝突する組み合わせは作りません）。出力は `output/<robot>_ee/` で、sobits_sim_worlds の `import_robot_assets.py` がロボット本体のUSDの隣にコピーし、sobit_home_bringup が `hand_*_type` と `yubi_model` から選択レイヤを選びます。
 
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 

@@ -8,11 +8,9 @@
    and of each end-effector type alone on each mount -> <work>/urdf/
 2. urdf2usd_ros.py on each -> <work>/build/<left>_<right>/
 3. build_end_effectors.py: base, one layer per type and mount, selection layers + controller YAMLs -> <out>/
-4. make_fixed_base_selection.py on every selection layer (fix_base:=true in sobit_home_bringup)
 sobits_sim_worlds' import_robot_assets.py copies <out> next to the robot's own USD (<robot>_ee).
 """
 import argparse
-import glob
 import os
 import re
 import shlex
@@ -104,10 +102,8 @@ def main():
     cmd += [x for k, v in desc.args.items() for x in ("--xacro-arg", f"{k}={v}")]
     run(cmd, log=os.path.join(work, "build_end_effectors.log"))
 
-    select = sorted(p for p in glob.glob(os.path.join(out, robot, "select", "*.usda")) if not p.endswith("_fixed.usda"))
-    for layer in select:
-        run([sys.executable, os.path.join(HERE, "make_fixed_base_selection.py"), layer])
-    print(f"{out}: {len(builds) - 1} end-effector conversions, {len(select)} selections (+ fixed base)")
+    n = sum(f.endswith(".usda") for f in os.listdir(os.path.join(out, robot, "select")))
+    print(f"{out}: {len(builds) - 1} end-effector conversions, {n} selections")
 
 
 if __name__ == "__main__":
