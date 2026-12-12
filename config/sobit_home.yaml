@@ -60,6 +60,19 @@ joints:
 # Followers that get a PhysX mimic constraint from their URDF <mimic> (absent joints are ignored)
 physx_mimic_joints: [left_left_finger_joint, right_left_finger_joint]
 
+# MuJoCo-only (MJCF export), the USD is unchanged. The steer servos get the real motor torque (wheel.urdf.xacro,
+# without the 100x sim headroom): at 1060 N.m a steer step threw the base off the floor. armature as SOBIT PRO.
+mjcf:
+  joints:
+    wheel_steer_f_l_joint: {actuatorfrcrange: [-10.6, 10.6], armature: 0.01}
+    wheel_steer_f_r_joint: {actuatorfrcrange: [-10.6, 10.6], armature: 0.01}
+    wheel_steer_b_l_joint: {actuatorfrcrange: [-10.6, 10.6], armature: 0.01}
+    wheel_steer_b_r_joint: {actuatorfrcrange: [-10.6, 10.6], armature: 0.01}
+    wheel_drive_f_l_joint: {armature: 0.01}
+    wheel_drive_f_r_joint: {armature: 0.01}
+    wheel_drive_b_l_joint: {armature: 0.01}
+    wheel_drive_b_r_joint: {armature: 0.01}
+
 # Per-variant settings (xacro args): YUBI gripper camera = ELP-USBFHD01M-L180 (180 deg fisheye) in its
 # 640x480 mode. The calibration is yubi_description's camera_info file (the one the real usb_cam publishes:
 # mean KB4 of 9 ELP wrist units, AIRoA yubi-real2sim elp-mean-wrist-rgb).
