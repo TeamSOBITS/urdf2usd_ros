@@ -200,6 +200,10 @@ Isaacはすべての関節をURDFのゼロ姿勢で読み込むため，ロボ�
 
 URDFのリンクごとの `<gazebo reference="LINK"><mu1>..</mu1><mu2>..</mu2></gazebo>` の摩擦をUSDに引き継ぎます．各リンクについて `<robot>/PhysicsMaterials/<link>` に `UsdShade.Material` を作り，`UsdPhysics.MaterialAPI`（`staticFriction` = `dynamicFriction` = `mu1`，反発係数0．PhysXのマテリアルは等方なので `mu2` は無視されます）と `PhysxMaterialAPI` の `frictionCombineMode` を設定し，`physics` purposeでそのリンク自身のコリジョンプリムにバインドします．結合モードの既定はGazebo/ODEと同じ `min` です（PhysXの既定は床との平均）．例えばSOBIT LIGHTのKachakaキャスターのリンクは `mu=0` で，キャスターが摩擦の大きい床に固定されず滑ります．任意のYAMLキー `friction: {combine_mode: min, links: {link: mu}}` でURDFの値を上書き・追加できます．NewtonのUSDインポータは形状の摩擦をバインドされた物理マテリアルの `physics:dynamicFriction` から読み，PhysXの結合モードは読みません．コードは `utils/urdf_friction.py` です．
 
+### 交換可能なエンドエフェクタ
+
+ロボットの設定に `end_effectors:`（マウント、既定値、タイプごとのxacro引数）がある場合、組み合わせごとに変換する代わりに、マウントごとのvariantSetを持つ1つのUSDを作ります。`scripts/export_end_effectors.py --robot sobit_home --container <ROSコンテナ>` は、エンドエフェクタなしのロボットと、各タイプを各マウントに1つだけ付けたロボットのディスクリプタxacroを展開し（`--container` でxacroをそこで実行、メッシュパスは `package://`）、それぞれを変換して `scripts/build_end_effectors.py` で組み立てます（ベース、タイプとマウントごとのレイヤ、組み合わせごとの選択レイヤとコントローラYAML。lab と official のYUBIのように引数が衝突する組み合わせは作りません）。さらに `scripts/make_fixed_base_selection.py` で各選択レイヤのベース固定版を作ります（カップ・皿タスク用の official YUBI の調整値：パッド摩擦、腕と爪のゲイン、影なし、フラットな手の色もここにあります）。出力は `output/<robot>_ee/` で、sobits_sim_worlds の `import_robot_assets.py` がロボット本体のUSDの隣にコピーし、sobit_home_bringup が `hand_*_type`、`yubi_model`、`fix_base` から選択レイヤを選びます。
+
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 
 

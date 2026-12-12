@@ -73,6 +73,17 @@ mjcf:
     wheel_drive_b_l_joint: {armature: 0.01}
     wheel_drive_b_r_joint: {armature: 0.01}
 
+# Exchangeable end effectors (scripts/export_end_effectors.py, build_end_effectors.py): one USD variantSet per mount,
+# variant = end-effector type. Each type is the xacro args it sets; "{mount}" is the mount name, "{mount}_type"
+# defaults to the type name. Combinations whose args conflict (lab and official YUBI) are not built.
+end_effectors:
+  mounts: [hand_left, hand_right]
+  default: en02_op
+  types:
+    en02_op: {}
+    yubi: {yubi_model: lab}
+    yubi_official: {"{mount}_type": yubi, yubi_model: official}
+
 # Per-variant settings (xacro args): YUBI gripper camera = ELP-USBFHD01M-L180 (180 deg fisheye) in its
 # 640x480 mode. The calibration is yubi_description's camera_info file (the one the real usb_cam publishes:
 # mean KB4 of 9 ELP wrist units, AIRoA yubi-real2sim elp-mean-wrist-rgb).

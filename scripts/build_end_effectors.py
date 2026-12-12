@@ -8,9 +8,10 @@ for base prims the end effector replaces. Needs only pxr (no Kit).
 
   build_end_effectors.py --robot sobit_home --base build/none_none/sobit_home.usd \
       --mount hand_left --mount hand_right \
-      --ee sobit:hand_left=build/sobit_none/sobit_home.usd --ee yubi:hand_left=build/yubi_none/sobit_home.usd ... \
-      --default hand_left=sobit --default hand_right=sobit --out export_dir \
-      [--check sobit,sobit=full_conversion.usd]
+      --ee en02_op:hand_left=build/en02_op_none/sobit_home.usd --ee yubi:hand_left=build/yubi_none/sobit_home.usd ... \
+      --default hand_left=en02_op --default hand_right=en02_op --out export_dir \
+      [--check en02_op,en02_op=full_conversion.usd]
+(export_end_effectors.py runs the conversions and this from the robot config's end_effectors: section.)
 
 Output:
   <out>/<robot>.usd                          default combination (references its selection layer)
@@ -159,11 +160,19 @@ def write_selections(robot, pkg, mounts, names, xacro_args, base, root, deltas):
 
     out_dir = os.path.join(pkg, "select")
     os.makedirs(out_dir, exist_ok=True)
+    from utils.end_effectors import combo_args
+
     control_prims = [p.path for p in _all_prims(base.GetPrimAtPath(root)) if CONTROL_CONFIG in p.properties]
+    types = (load_config(robot=robot).get("end_effectors") or {}).get("types")
     written = {}
     for combo in itertools.product(*[names[m] for m in mounts]):
         stem = f"{robot}_{'_'.join(combo)}"
-        args = dict(xacro_args, **{f"{m}_type": v for m, v in zip(mounts, combo)})
+        # config end_effectors.types: the xacro args of each type (e.g. yubi_official = yubi + yubi_model official)
+        ee = combo_args(types, mounts, combo) if types else {f"{m}_type": v for m, v in zip(mounts, combo)}
+        if ee is None:
+            print(f"{stem}: skipped, its end effectors need different values of one xacro arg")
+            continue
+        args = dict(xacro_args, **ee)
         cfg = load_config(robot=robot, xacro_args=args)
         desc = load_descriptor(cfg, None, args, quiet=True)
         with open(os.path.join(out_dir, stem + "_ros2_control.yaml"), "w") as f:
