@@ -129,4 +129,16 @@ def main():
     simulation_app.close()
 
 if __name__ == "__main__":
-    main()
+    # Kit shuts down with status 0 after an exception in main; exit non-zero here, before its shutdown runs
+    try:
+        main()
+    except SystemExit as e:
+        if e.code not in (None, 0):
+            print(e.code if isinstance(e.code, str) else f"exit {e.code}", file=sys.stderr, flush=True)
+            sys.stdout.flush()
+            os._exit(e.code if isinstance(e.code, int) else 1)
+    except BaseException:
+        import traceback
+        traceback.print_exc()
+        sys.stdout.flush()
+        os._exit(1)
