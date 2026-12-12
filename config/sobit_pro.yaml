@@ -49,15 +49,14 @@ joints:
     stiffness: 2865.0
     damping: 286.5
 
-# MuJoCo-only (MJCF export), the USD is unchanged. The steer servos get the XM430-W350 stall torque (values.xacro)
-# instead of the 100x sim headroom: at 410 N.m a steer step whipped the wheel round its caster offset and the
-# wheel/floor friction flipped the base. armature = geared-motor rotor inertia, as SOBIT LIGHT's drive wheels.
+# MuJoCo-only (MJCF export), the USD is unchanged. MuJoCo has no joint speed limit: steer damping stands in for the
+# XM430's (4.8 rad/s), a quarter turn in about 0.4 s as Isaac Sim. armature = geared-motor rotor inertia.
 mjcf:
   joints:
-    wheel_f_l_steer_joint: {actuatorfrcrange: [-4.1, 4.1], armature: 0.01}
-    wheel_f_r_steer_joint: {actuatorfrcrange: [-4.1, 4.1], armature: 0.01}
-    wheel_b_l_steer_joint: {actuatorfrcrange: [-4.1, 4.1], armature: 0.01}
-    wheel_b_r_steer_joint: {actuatorfrcrange: [-4.1, 4.1], armature: 0.01}
+    wheel_f_l_steer_joint: {damping: 57, armature: 0.01}
+    wheel_f_r_steer_joint: {damping: 57, armature: 0.01}
+    wheel_b_l_steer_joint: {damping: 57, armature: 0.01}
+    wheel_b_r_steer_joint: {damping: 57, armature: 0.01}
     wheel_f_l_drive_joint: {armature: 0.01}
     wheel_f_r_drive_joint: {armature: 0.01}
     wheel_b_l_drive_joint: {armature: 0.01}
