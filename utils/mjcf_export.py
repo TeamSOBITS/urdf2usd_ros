@@ -105,7 +105,8 @@ def _collides(g):
 
 def _style_geoms(root, stage):
     """Visual geoms: rgba from the bound USD material, group 1; colliders: group 3. A mu 0 collider (URDF mu1 0, e.g. the
-    Kachaka casters resting on the floor) gets priority 1 + condim 1: MuJoCo takes a pair's max friction, not the min."""
+    Kachaka casters resting on the floor) gets priority 2 + condim 1: MuJoCo takes a pair's max friction, not the min;
+    the worlds' floor has priority 1 (sobits_sim_worlds export.mjcf_postprocess: the lower friction wins)."""
     from pxr import Usd, UsdGeom
     prims = {p.GetPath().pathString: p for p in Usd.PrimRange(stage.GetPseudoRoot(), Usd.TraverseInstanceProxies())
              if p.IsA(UsdGeom.Gprim) or p.IsA(UsdGeom.Subset)}
@@ -118,7 +119,7 @@ def _style_geoms(root, stage):
             g.set("rgba", "0.9 0.2 0.2 0.4")
             stats["collision"] += 1
             if float(g.get("friction", "1").split()[0]) == 0:
-                g.set("priority", "1")
+                g.set("priority", "2")
                 g.set("condim", "1")
                 stats["frictionless"] += 1
             continue

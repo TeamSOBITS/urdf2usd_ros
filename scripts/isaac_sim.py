@@ -17,6 +17,10 @@ SRC = os.path.dirname(REPO)
 CONTROL_NODE = "isaacsim.ros2.control.ROS2ControlManager"
 CONTEXT_NODE = "isaacsim.ros2.bridge.ROS2Context"
 CLOCK_PATH = "/World/ROS2_Clock"
+# A collider without a physics material gets friction 1 with combine min, as in Gazebo (SDF default mu 1, lower of two)
+# and MuJoCo (default friction 1); PhysX's own default is 0.5. Bound to the physics scene, as Isaac Lab does.
+DEFAULT_MATERIAL = {"physics:staticFriction": 1.0, "physics:dynamicFriction": 1.0, "physics:restitution": 0.0,
+                    "physxMaterial:frictionCombineMode": "min"}
 # Isaac Lab's PhysxCfg defaults, so policies trained there meet the same contacts; with the worlds' own
 # settings the swerve base jolts (tray policy, sobits_isaaclab notes section 9.6)
 SOLVER_SCENE_ATTRS = (
@@ -93,6 +97,20 @@ def setup_env(args):
     print("ROS env:", {k: os.environ.get(k) for k in keys}, flush=True)
 
 
+def bind_default_material(stage, scene):
+    """The scene's default physics material (DEFAULT_MATERIAL), unless the stage binds one of its own."""
+    from pxr import Sdf, UsdPhysics, UsdShade
+    if UsdShade.MaterialBindingAPI(scene).GetDirectBinding("physics").GetMaterial():
+        return
+    prim = UsdShade.Material.Define(stage, scene.GetPath().AppendChild("defaultMaterial")).GetPrim()
+    UsdPhysics.MaterialAPI.Apply(prim)
+    for k, v in DEFAULT_MATERIAL.items():
+        prim.CreateAttribute(k, Sdf.ValueTypeNames.Token if isinstance(v, str) else Sdf.ValueTypeNames.Float).Set(v)
+    UsdShade.MaterialBindingAPI.Apply(scene).Bind(UsdShade.Material(prim), UsdShade.Tokens.weakerThanDescendants,
+                                                   "physics")
+    print(f"stage: default physics material friction 1, combine min on {scene.GetPath()}", flush=True)
+
+
 def prepare_stage(stage, cpu_physics=False, physics_hz=None, scene_attrs=()):
     """One root-layer physics scene (referenced-only scenes double sim time) and one /clock per stage."""
     from pxr import Sdf, UsdPhysics
@@ -104,6 +122,7 @@ def prepare_stage(stage, cpu_physics=False, physics_hz=None, scene_attrs=()):
         print("stage: root physics scene at /World/physicsScene", flush=True)
     active = [p for p in stage.Traverse() if p.IsA(UsdPhysics.Scene) and p.IsActive()]
     for p in active:
+        bind_default_material(stage, p)
         if cpu_physics:
             p.CreateAttribute("physxScene:enableGPUDynamics", Sdf.ValueTypeNames.Bool).Set(False)
             p.CreateAttribute("physxScene:broadphaseType", Sdf.ValueTypeNames.Token).Set("MBP")
