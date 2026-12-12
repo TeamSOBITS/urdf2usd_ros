@@ -4,6 +4,7 @@ import xml.etree.ElementTree as ET
 
 import numpy as np
 
+from .actuators import datasheet_mismatch, joint_actuators, servo_gains
 from .urdf_fixups import _rot
 
 GRAVITY = 9.81
@@ -101,8 +102,9 @@ def subtree_inertia(urdf_xml_or_path):
             tau0 = abs(np.dot(torque0, axis_w))
         limit = j.find("limit")
         effort = float(limit.get("effort", "nan")) if limit is not None else float("nan")
+        velocity = float(limit.get("velocity", "nan")) if limit is not None else float("nan")
         info[j.get("name")] = dict(I0=float(I0), I_max=float(I_max), mass=mass, tau_g0=float(tau0),
-                                   tau_g_max=float(tau_max), effort=effort, type=jtype)
+                                   tau_g_max=float(tau_max), effort=effort, velocity=velocity, type=jtype)
     return info
 
 def gains_for_joint(i, natural_frequency, damping_ratio, max_sag_deg, max_sag_m):
@@ -122,23 +124,36 @@ def usd_gain(value, angular):
     """USD stores angular drive gains per degree, so N.m/rad -> N.m/deg."""
     return value * math.pi / 180.0 if angular else value
 
-def resolve_gains(joint_names, config_data, info=None):
-    """{joint: (k, d)} in SI from default_drive (manual or auto) plus per-joint overrides.
+def needs_urdf(config_data):
+    return config_data.get("default_drive", {}).get("mode", "manual") in ("auto", "servo")
 
+def resolve_gains(joint_names, config_data, info=None):
+    """{joint: (k, d)} in SI from default_drive (manual, auto or servo) plus per-joint overrides.
+
+    servo: joints with an 'x' servo under `actuators:` get actuators.servo_gains, the others the auto gains.
     A joint override with stiffness 0 and no damping is velocity-driven and takes velocity_damping.
     """
     defaults = config_data.get("default_drive", {})
     overrides = config_data.get("joints", {})
-    auto = defaults.get("mode", "manual") == "auto"
+    mode = defaults.get("mode", "manual")
+    auto = mode in ("auto", "servo")
     if auto and info is None:
-        raise ValueError("default_drive.mode 'auto' needs the URDF path")
+        raise ValueError(f"default_drive.mode '{mode}' needs the URDF path")
+    servo = {}
+    if mode == "servo":
+        for name, spec in joint_actuators(joint_names, config_data).items():
+            g = servo_gains(spec, info[name]["effort"], info[name]["velocity"]) if name in info else None
+            if g is not None:
+                servo[name] = g
     vel_damping = defaults.get("velocity_damping", 10.0)
     auto_k = auto_gains(info,
                         defaults.get("natural_frequency", 10.0), defaults.get("damping_ratio", 1.0),
                         defaults.get("max_sag_deg", 0.5), defaults.get("max_sag_m", 0.002)) if auto else {}
     out = {}
     for name in joint_names:
-        if auto and name in auto_k:
+        if name in servo:
+            k, d = servo[name]
+        elif auto and name in auto_k:
             k, d = auto_k[name]
         else:
             k, d = defaults.get("stiffness", 10000.0), defaults.get("damping", 100.0)
@@ -151,4 +166,19 @@ def resolve_gains(joint_names, config_data, info=None):
         if d_o is not None:
             d = d_o
         out[name] = (float(k), float(d))
+    return out
+
+def limit_warnings(info, config_data):
+    """Joints whose effort cannot hold their own subtree (gravity torque of the worst pose) or whose limits differ
+    from their servo's datasheet (`actuators:`)."""
+    out = []
+    for name, i in info.items():
+        if i["effort"] == i["effort"] and i["tau_g_max"] > i["effort"]:
+            unit = "N" if i["type"] == "prismatic" else "N.m"
+            out.append(f"{name}: gravity load up to {i['tau_g_max']:.3g} {unit} (zero pose {i['tau_g0']:.3g}) "
+                       f"exceeds effort {i['effort']:.3g}")
+    for name, spec in joint_actuators(list(info), config_data).items():
+        text = datasheet_mismatch(spec, info[name]["effort"], info[name]["velocity"])
+        if text:
+            out.append(f"{name}: {text}")
     return out

@@ -188,6 +188,8 @@ Isaacは圧縮RGBストリームをH.264/HEVCの`sensor_msgs/CompressedImage`（
 YAMLのゲインはSI単位です（回転関節: N·m/rad，N·m·s/rad，直動関節: N/m，N·s/m）．USDは回転ゲインを度単位で保持するため，書き込み時に ×π/180 で変換します．関節ごとにSI値，USD値，ゲインから求まる固有振動数が出力されます．
 
 - **`default_drive.mode: auto`（推奨）:** 関節ごとに `k = max(I_max·(2πf)², τ_g,max / e_max)`，`d = 2ζ·sqrt(k·I_max)` を計算します．`I_max` と `τ_g,max` は子リンク以下全体の慣性と重力トルクの上限（URDFのinertialから算出，姿勢非依存），`f`，`ζ`，`e_max` は `natural_frequency`（Hz），`damping_ratio`，`max_sag_deg` / `max_sag_m` です．手首や指のような軽い関節には肩よりずっと小さいゲインが設定されます．
+- **`default_drive.mode: servo`:** 実機サーボの位置制御を再現します．`actuators:` で関節名のパターンをサーボの型番に対応付けます（`utils/actuators.py`，ROBOTIS e-Manualの値）．Dynamixel Xシリーズ（PIDの出力がそのままPWM）では `k = effort·(P/128)·(pulses/2π)/PWM_max`（PWMが飽和する剛性），`d = effort/velocity`（モータの逆起電力の傾き）です．`effort` と `velocity` はURDFの関節制限（停動トルクと無負荷回転速度），`P` は型番既定の `Position P Gain`（エントリで `p_gain` を指定可）です．Dynamixel Pシリーズ（位置・速度・電流のカスケードで定常的なたわみなし）と型番のない関節はautoのゲインのままです．ゲインは関節が支える物（エンドエフェクタなど）に依存しません．
+- **制限の警告（全モード）:** 子リンク以下の重力負荷（最悪姿勢，括弧内はゼロ姿勢）がURDFのeffortを超える関節と，`actuators:` の関節でeffortまたはvelocityが型番のデータシートと異なるもの（倍率をかけたeffortなど）を変換時に表示します．
 - **速度制御関節:** `joints:` で `stiffness: 0.0` を指定すると剛性0のままになり，`damping`（省略時は `default_drive.velocity_damping`）が使われます．
 - **手動:** `mode` を省略して `default_drive.stiffness` / `damping` を指定すると全関節に同じ値を使います．個別の関節は `joints:` で上書きでき，autoモードでも上書きが優先されます．
 - **質量のないリンク:** `<inertial>` のないリンクにはPhysXが既定の質量（形状なしは1 kg，visualありは密度から算出）を割り当て，警告を表示します．URDFにinertialを追加してください．

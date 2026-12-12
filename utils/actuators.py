@@ -1,0 +1,54 @@
+"""Servo models for default_drive.mode 'servo' (ROBOTIS e-Manual control tables and specs).
+
+family 'x': PID -> PWM (no inner loop); torque ~ stall * (PWM / pwm_max - speed / no_load_speed), PWM = p / 128 * error
+in pulses. family 'p': cascaded position -> velocity PI -> current, no steady sag and no published gain scaling, so
+its stiffness falls back to the inertia rule. stall_torque / no_load_speed: datasheet at the rated voltage (SI).
+"""
+import math
+import re
+
+RPM = 2.0 * math.pi / 60.0
+
+MODELS = {
+    # emanual.robotis.com/docs/en/dxl/x/xm540-w270/ (12 V)
+    "XM540-W270": dict(family="x", stall_torque=10.6, no_load_speed=30 * RPM, pulses=4096, pwm_max=885, p_gain=800),
+    # emanual.robotis.com/docs/en/dxl/x/xm430-w350/ (12 V)
+    "XM430-W350": dict(family="x", stall_torque=4.1, no_load_speed=46 * RPM, pulses=4096, pwm_max=885, p_gain=800),
+    # emanual.robotis.com/docs/en/dxl/x/xl330-m288/ (5 V)
+    "XL330-M288": dict(family="x", stall_torque=0.52, no_load_speed=103 * RPM, pulses=4096, pwm_max=885, p_gain=400),
+    # emanual.robotis.com/docs/en/dxl/p/ph54-200-s500-r/ (24 V; continuous torque and speed)
+    "PH54-200-S500": dict(family="p", stall_torque=44.7, no_load_speed=29 * RPM, pulses=1003846, pwm_max=2009,
+                          p_gain=314),
+}
+
+
+def joint_actuators(joint_names, config_data):
+    """{joint: {model, p_gain}} from the config's `actuators:` ({joint regex: model or {model, p_gain}})."""
+    out = {}
+    for pattern, spec in (config_data.get("actuators") or {}).items():
+        spec = {"model": spec} if isinstance(spec, str) else dict(spec)
+        if spec["model"] not in MODELS:
+            raise ValueError(f"actuators: unknown model {spec['model']!r} (known: {', '.join(MODELS)})")
+        for name in joint_names:
+            if name not in out and re.fullmatch(pattern, name):
+                out[name] = spec
+    return out
+
+
+def servo_gains(spec, effort, velocity):
+    """(k, d) in SI of an 'x' servo from the joint's URDF effort and velocity limits, None for other families:
+    k = effort * (p / 128) * (pulses / 2 pi) / pwm_max (full torque at PWM saturation), d = effort / velocity."""
+    m = MODELS[spec["model"]]
+    if m["family"] != "x":
+        return None
+    p = spec.get("p_gain", m["p_gain"])
+    return effort * p / 128.0 * m["pulses"] / (2.0 * math.pi) / m["pwm_max"], effort / velocity
+
+
+def datasheet_mismatch(spec, effort, velocity, tol=0.05):
+    """Text when the URDF limits are not the model's datasheet torque / speed (e.g. a scaled effort), else None."""
+    m = MODELS[spec["model"]]
+    bad = [f"{what} {have:.4g} vs {want:.4g}" for what, have, want in
+           (("effort", effort, m["stall_torque"]), ("velocity", velocity, m["no_load_speed"]))
+           if not abs(have - want) <= tol * want]
+    return f"{spec['model']}: URDF {', '.join(bad)} (datasheet)" if bad else None

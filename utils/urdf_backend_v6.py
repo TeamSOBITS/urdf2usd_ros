@@ -64,8 +64,8 @@ def import_urdf(urdf_path, usd_path, config_data=None):
     config_data = config_data or {}
     drive = config_data.get("default_drive", {})
     allow_self_collision = False
-    # SI gains; in auto mode apply_drive_settings overwrites them afterwards
-    manual = drive.get("mode", "manual") != "auto"
+    # SI gains; in auto / servo mode apply_drive_settings overwrites them afterwards
+    manual = drive.get("mode", "manual") not in ("auto", "servo")
     pkgs = [{"name": k, "path": v} for k, v in resolve_package_paths(config_data, urdf_path).items()]
     out_file = usd_path if usd_path.lower().endswith((".usd", ".usda", ".usdc")) else None
     out_dir = os.path.dirname(out_file) if out_file else usd_path

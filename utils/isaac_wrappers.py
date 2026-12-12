@@ -5,7 +5,8 @@ from pxr import Usd, UsdGeom, UsdPhysics, Gf, Sdf
 import omni.kit.commands
 from .isaac_version import IS_6
 from .urdf_prepare import prepare_urdf
-from .drive_gains import subtree_inertia, links_without_inertial, resolve_gains, usd_gain, natural_frequency_hz
+from .drive_gains import (subtree_inertia, links_without_inertial, limit_warnings, resolve_gains, usd_gain,
+                          natural_frequency_hz)
 from .urdf_friction import apply_link_friction
 from .initial_pose import initial_pose, apply_initial_pose_to_stage
 from .camera_info import lens_from_camera_info
@@ -37,6 +38,8 @@ def apply_drive_settings(stage, robot_prim_path, config_data, urdf_path=None):
         for link in links_without_inertial(urdf_path):
             print(f"  ! Link '{link}' has no <inertial>: PhysX assigns a default mass (1 kg without geometry, "
                   f"density-derived with visuals); add an inertial to the URDF.")
+        for text in limit_warnings(info, config_data):
+            print(f"  ! {text}")
 
     joints = {p.GetName(): p for p in Usd.PrimRange(robot_prim) if p.IsA(UsdPhysics.Joint)}
     gains = resolve_gains(list(joints), config_data, info)

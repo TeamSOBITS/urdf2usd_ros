@@ -21,6 +21,16 @@ default_drive:
   max_sag_m: 0.002
   velocity_damping: 10.0
 
+# Servo models (utils/actuators.py): gains in default_drive.mode servo, datasheet check of the URDF limits in any mode.
+# Shoulder: PH54 (user); the others are the models whose datasheet torque / speed the xacro limits carry.
+actuators:
+  arm_.*_shoulder_tilt_joint: PH54-200-S500
+  arm_.*_(upper_roll|upper_flex|elbow|lower_flex)_joint: XM540-W270
+  arm_.*_wrist_(tilt|roll)_joint: XM430-W350
+  head_(pan|tilt)_joint: XM430-W350
+  wheel_steer_.*_joint: XM540-W270
+  hand_.*_finger_.*_joint: XL330-M288   # EN02-OP
+
 joints:
   # Wheel velocity joints: stiffness 0.0 = velocity control
   wheel_drive_f_l_joint:

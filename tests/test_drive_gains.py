@@ -4,7 +4,9 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from utils.drive_gains import auto_gains, links_without_inertial, resolve_gains, subtree_inertia, usd_gain
+from utils.actuators import MODELS, joint_actuators, servo_gains
+from utils.drive_gains import (auto_gains, limit_warnings, links_without_inertial, resolve_gains, subtree_inertia,
+                               usd_gain)
 
 URDF = """<robot name="t">
   <link name="base"/>
@@ -77,6 +79,46 @@ def test_resolve_auto():
     except ValueError:
         return
     raise AssertionError("auto without URDF info must fail")
+
+def test_servo_gains():
+    # XM540-W270 at its datasheet limits: full PWM (885) at 885 * 128 / 800 pulses of error
+    m = MODELS["XM540-W270"]
+    k, d = servo_gains({"model": "XM540-W270"}, m["stall_torque"], m["no_load_speed"])
+    err = 885 * 128 / 800 * 2 * math.pi / 4096
+    close(k * err, m["stall_torque"])
+    close(d * m["no_load_speed"], m["stall_torque"])
+    close(servo_gains({"model": "XM540-W270", "p_gain": 400}, 10.6, 3.0)[0], k / 2)
+    assert servo_gains({"model": "PH54-200-S500"}, 44.7, 3.0) is None
+
+def test_joint_actuators():
+    cfg = {"actuators": {"p.*": "XM430-W350", "slide": {"model": "XL330-M288", "p_gain": 900}}}
+    a = joint_actuators(["pend", "slide"], cfg)
+    assert a == {"pend": {"model": "XM430-W350"}, "slide": {"model": "XL330-M288", "p_gain": 900}}
+    try:
+        joint_actuators(["pend"], {"actuators": {"pend": "nope"}})
+    except ValueError:
+        return
+    raise AssertionError("unknown model must fail")
+
+def test_resolve_servo():
+    info = subtree_inertia(URDF)
+    cfg = {"default_drive": {"mode": "servo"}, "actuators": {"pend": "XM540-W270", "slide": "PH54-200-S500"},
+           "joints": {}}
+    g = resolve_gains(["pend", "slide"], cfg, info)
+    close(g["pend"][0], servo_gains({"model": "XM540-W270"}, 50.0, 1.0)[0])
+    close(g["pend"][1], 50.0)
+    # P-series and unmapped joints: inertia rule
+    close(g["slide"][0], auto_gains(info)["slide"][0])
+    cfg["joints"] = {"pend": {"stiffness": 3.0}}
+    assert resolve_gains(["pend"], cfg, info)["pend"][0] == 3.0
+
+def test_limit_warnings():
+    info = subtree_inertia(URDF)
+    w = limit_warnings(info, {"actuators": {"pend": "XM540-W270"}})
+    # pend holds 19.6 N.m with effort 50 (fine) but its limits are not the XM540's; slide: 9.81 N within 20
+    assert len(w) == 1 and w[0].startswith("pend: XM540-W270: URDF effort 50 vs 10.6"), w
+    info["pend"]["effort"] = 10.0
+    assert any(t.startswith("pend: gravity load up to 19.6") for t in limit_warnings(info, {})), limit_warnings(info, {})
 
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):

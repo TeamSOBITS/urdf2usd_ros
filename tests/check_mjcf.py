@@ -11,7 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from utils.mjcf_export import sanitised_stage, strip_plugins  # first: registers Newton USD schemas before pxr opens a stage
 from utils.config import load_config
-from utils.drive_gains import resolve_gains, subtree_inertia
+from utils.drive_gains import needs_urdf, resolve_gains, subtree_inertia
 from utils.initial_pose import initial_pose
 
 import mujoco
@@ -102,8 +102,7 @@ def main():
 
     # --- gains (SI) against utils.drive_gains ---
     if os.path.exists(urdf):
-        auto = cfg.get("default_drive", {}).get("mode", "manual") == "auto"
-        want = resolve_gains(driven, cfg, subtree_inertia(urdf) if auto else None)
+        want = resolve_gains(driven, cfg, subtree_inertia(urdf) if needs_urdf(cfg) else None)
         bad, n = [], 0
         for a in range(m.nu):
             j = m.actuator_trnid[a][0]
@@ -119,6 +118,21 @@ def main():
             if not ok:
                 bad.append(f"{jn}: kp {kp:.5g}/{k:.5g} kv {kv:.5g}/{d:.5g} gain {gain:.5g}")
         check("actuator gains = drive_gains SI (1%)", not bad and n == len(driven), "; ".join(bad[:4]) or f"{n} actuators")
+        # --- force limits: the URDF effort (Isaac maxForce) or the mjcf override ---
+        efforts = {j.get("name"): float(l.get("effort")) for j in ET.parse(urdf).getroot().findall("joint")
+                   for l in j.findall("limit") if l.get("effort") is not None}
+        for jn, jc in ((cfg.get("mjcf") or {}).get("joints") or {}).items():  # MuJoCo-only overrides
+            if "actuatorfrcrange" in jc:
+                efforts[jn] = float(jc["actuatorfrcrange"][1])
+        bad = []
+        for jn in driven:
+            j = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, jn)
+            if j < 0 or jn not in efforts:
+                continue
+            lim = m.jnt_actfrcrange[j][1]
+            if not m.jnt_actfrclimited[j] or not close(lim, efforts[jn]):
+                bad.append(f"{jn}: {lim if m.jnt_actfrclimited[j] else 'unlimited'}/{efforts[jn]:.5g}")
+        check("actuator force range = URDF effort (1%)", not bad, "; ".join(bad[:4]) or "all driven joints")
 
         # --- URDF mimic -> joint equality ---
         mimics = [(j.get("name"), mm.get("joint"), float(mm.get("multiplier", 1)), float(mm.get("offset", 0)))
