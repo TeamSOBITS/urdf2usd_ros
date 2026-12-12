@@ -192,7 +192,7 @@ def main():
             robot_links = {link.get("name") for link in ET.fromstring(with_ee).findall("link")}
             pose = flange(with_ee, base_links, root_link(ee_urdf, robot_links))
             if pose["adapters"]:
-                print(f"warning: {name} on {m}: robot-owned links {pose['adapters']} are not in the composed robot")
+                print(f"note: {name} on {m}: robot-owned links {pose['adapters']} left out (adapters are not composed)")
             mount_poses.setdefault(m, {})[name] = dict(pose, asset=os.path.relpath(ee_usd, out))
             print(f"{name} on {m}: {mount_poses[m][name]}")
 
