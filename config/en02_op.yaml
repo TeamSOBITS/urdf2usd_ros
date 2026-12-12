@@ -1,0 +1,52 @@
+# EN02-OP hand alone, one side per conversion (--xacro-arg side=left|right): exported once and attached to any robot
+# at its flange (export_end_effectors.py; sobits_sim_worlds composes it onto the robot at launch).
+# Joint, controller and camera names come from en02_op_description's descriptor (mount hand_<side>).
+robot_descriptor: en02_op
+
+files_path:
+  urdf: /ABSOLUTE/PATH/TO/INPUT/URDF/FILE/en02_op.urdf
+  usd: /ABSOLUTE/PATH/TO/OUTPUT/USD/FILE/en02_op.usd
+
+ros_package_paths:
+  en02_op_description: /ABSOLUTE/PATH/TO/en02_op_description
+
+# Drive gains are SI (N.m/rad, N.m.s/rad); servo mode: from the XL330 effort and velocity (README "Joint drive gains")
+default_drive:
+  mode: servo
+  natural_frequency: 10.0 # Hz
+  damping_ratio: 1.0
+  max_sag_deg: 0.5
+  max_sag_m: 0.002
+  velocity_damping: 10.0
+
+actuators:
+  hand_.*_finger_.*_joint: XL330-M288
+
+# Isaac-only camera parameters, keyed by descriptor sensor names (frames/topics/size/rate from the descriptor).
+# Calibrated 640x480 mode, HFOV 106.1 deg (sobit_home hand-cam-sim-parity): f = 20.955 / (2 tan(53.05 deg))
+sensors:
+  hand_left_camera:
+    horizontal_aperture: 20.955
+    vertical_aperture: 15.716
+    focal_length: 7.881
+    clipping_range: [0.01, 20.0]
+    rotation: [180, 0, 0]
+    visible: false
+  hand_right_camera:
+    horizontal_aperture: 20.955
+    vertical_aperture: 15.716
+    focal_length: 7.881
+    clipping_range: [0.01, 20.0]
+    rotation: [180, 0, 0]
+    visible: false
+
+ros2:
+  enabled: true
+  domain_id: 0
+  use_domain_id_env: true
+  publish_tf: false
+  publish_joint_states: true
+  control:
+    enabled: true
+  mobile_base:
+    enabled: false

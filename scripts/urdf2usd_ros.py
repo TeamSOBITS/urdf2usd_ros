@@ -32,6 +32,7 @@ from utils.isaac_wrappers import (import_urdf, apply_drive_settings, apply_physx
                                   apply_collision_approximation,
                                   apply_initial_pose, apply_friction, apply_sensor_settings)
 from utils.isaac_ros2 import create_ros2_bridge
+from utils.asset_manifest import write_manifest
 
 def write_ros2_control_yaml(config_data, args, xacro_args, usd_path):
     """Write the descriptor's ros2_control YAML next to the USD and record it in ros2.control.config_path."""
@@ -107,6 +108,7 @@ def main():
         omni.usd.get_context().save_stage()
         omni.usd.get_context().close_stage()
 
+        write_manifest(os.path.abspath(usd_path), config_data)
         print(f"SUCCESS: Robot exported to {usd_path}")
     else:
         print("FAILURE: URDF Import command returned failure.")

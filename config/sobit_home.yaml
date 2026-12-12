@@ -30,7 +30,6 @@ actuators:
   arm_.*_wrist_(tilt|roll)_joint: XM430-W350
   head_(pan|tilt)_joint: XM430-W350
   wheel_steer_.*_joint: XM540-W270
-  hand_.*_finger_.*_joint: XL330-M288   # EN02-OP
 
 joints:
   # Wheel velocity joints: stiffness 0.0 = velocity control
@@ -61,16 +60,6 @@ joints:
     stiffness: 2865.0
     damping: 286.5
 
-  # YUBI gripper (hand_*_type=yubi): its URDF has no finger inertia, so the auto gain is ~0.
-  # Same order as the stock hand's mcp joints (7 N.m/rad).
-  left_right_finger_joint: {stiffness: 10.0, damping: 0.2}
-  left_left_finger_joint: {stiffness: 10.0, damping: 0.2}
-  right_right_finger_joint: {stiffness: 10.0, damping: 0.2}
-  right_left_finger_joint: {stiffness: 10.0, damping: 0.2}
-
-# Followers that get a PhysX mimic constraint from their URDF <mimic> (absent joints are ignored)
-physx_mimic_joints: [left_left_finger_joint, right_left_finger_joint]
-
 # MuJoCo-only (MJCF export), the USD is unchanged. The steer servos get the real motor torque (wheel.urdf.xacro,
 # without the 100x sim headroom): at 1060 N.m a steer step threw the base off the floor. armature as SOBIT PRO.
 mjcf:
@@ -84,46 +73,17 @@ mjcf:
     wheel_drive_b_l_joint: {armature: 0.01}
     wheel_drive_b_r_joint: {armature: 0.01}
 
-# Exchangeable end effectors (scripts/export_end_effectors.py, build_end_effectors.py): one USD variantSet per mount,
-# variant = end-effector type. Each type is the xacro args it sets; "{mount}" is the mount name, "{mount}_type"
-# defaults to the type name. Combinations whose args conflict (lab and official YUBI) are not built.
+# End effectors (scripts/export_end_effectors.py): the robot is exported without them, each type alone per mount side
+# with its own converter config (`config`, default the type name; `args`: its xacro args besides side), and the
+# flange of each type on each mount comes from this robot's xacro with `robot_args` ("{mount}" = the mount name,
+# "{mount}_type" defaults to the type). sobits_sim_worlds composes the robot with its end effectors at launch.
 end_effectors:
   mounts: [hand_left, hand_right]
   default: en02_op
   types:
     en02_op: {}
-    yubi: {yubi_model: lab}
-    yubi_official: {"{mount}_type": yubi, yubi_model: official}
-
-# Per-variant settings (xacro args): YUBI gripper camera = ELP-USBFHD01M-L180 (180 deg fisheye) in its
-# 640x480 mode. The calibration is yubi_description's camera_info file (the one the real usb_cam publishes:
-# mean KB4 of 9 ELP wrist units, AIRoA yubi-real2sim elp-mean-wrist-rgb).
-# RTX draws the fisheye inside a circle of the image width, the real frame is filled to its corners:
-# render 816x612 (circle radius 408 px >= the 402 px corner distance) on color_full with the principal point
-# at its centre, i.e. moved by the crop offset (88, 64); sobit_home_bringup crops the 640x480 frame back onto color.
-variants:
-  - when: {hand_left_type: yubi}
-    set:
-      sensors:
-        hand_left_camera:
-          image_width: 816
-          image_height: 612
-          rgb:
-            topic: hand_left_camera/color_full/image_raw
-            info_topic: hand_left_camera/color_full/camera_info
-            compressed_topic: hand_left_camera/color_full/image_raw/compressed
-          lens: {camera_info: "package://yubi_description/config/elp_fisheye_640x480.yaml"}
-  - when: {hand_right_type: yubi}
-    set:
-      sensors:
-        hand_right_camera:
-          image_width: 816
-          image_height: 612
-          rgb:
-            topic: hand_right_camera/color_full/image_raw
-            info_topic: hand_right_camera/color_full/camera_info
-            compressed_topic: hand_right_camera/color_full/image_raw/compressed
-          lens: {camera_info: "package://yubi_description/config/elp_fisheye_640x480.yaml"}
+    yubi: {args: {variant: lab}, robot_args: {yubi_model: lab}}
+    yubi_official: {config: yubi, args: {variant: official}, robot_args: {"{mount}_type": yubi, yubi_model: official}}
 
 # Isaac-only parameters, keyed by descriptor sensor names; frames/topics/size/rate are filled from the descriptor
 # Depth: Isaac renders 32FC1 metres, so it publishes on the float topic and sobit_home_bringup's robot.launch.py

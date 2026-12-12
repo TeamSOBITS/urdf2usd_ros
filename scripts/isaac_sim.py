@@ -195,8 +195,11 @@ def report_entity(path, prim):
 def graphs_off(prim, patterns):
     """Switch sensors of a spawned robot off so Isaac neither renders nor publishes them: a graph is deactivated
     (its render product never exists), a single helper node keeps the graph but gets inputs:enabled = False."""
+    from pxr import Usd
     for pat in [x.strip() for x in patterns.split(",") if x.strip()]:
         target = prim.GetStage().GetPrimAtPath(prim.GetPath().AppendPath(pat))
+        if not target and "/" not in pat:  # a bare name: also below the root (end effectors composed onto a link)
+            target = next((p for p in Usd.PrimRange(prim) if p.GetName() == pat), None)
         if not target:
             print(f"warning: no {pat} under {prim.GetPath()}", flush=True)
         elif target.GetTypeName() == "OmniGraphNode":
