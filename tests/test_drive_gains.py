@@ -4,7 +4,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from utils.actuators import MODELS, joint_actuators, servo_gains
+from utils.actuators import MODELS, datasheet_mismatch, joint_actuators, servo_gains
 from utils.drive_gains import (auto_gains, limit_warnings, links_without_inertial, resolve_gains, subtree_inertia,
                                usd_gain)
 
@@ -99,6 +99,13 @@ def test_joint_actuators():
     except ValueError:
         return
     raise AssertionError("unknown model must fail")
+
+def test_datasheet_count():
+    dual = {"model": "XM540-W270", "count": 2}
+    v = MODELS["XM540-W270"]["no_load_speed"]
+    assert datasheet_mismatch(dual, 21.2, v) is None
+    assert "2x XM540-W270" in datasheet_mismatch(dual, 10.6, v)
+    assert datasheet_mismatch({"model": "XM540-W270"}, 10.6, v) is None
 
 def test_resolve_servo():
     info = subtree_inertia(URDF)

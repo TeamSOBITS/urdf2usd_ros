@@ -25,7 +25,8 @@ default_drive:
 # Shoulder: PH54 (user); the others are the models whose datasheet torque / speed the xacro limits carry.
 actuators:
   arm_.*_shoulder_tilt_joint: PH54-200-S500
-  arm_.*_(upper_roll|upper_flex|elbow|lower_flex)_joint: XM540-W270
+  arm_.*_(upper_roll|upper_flex|elbow)_joint: {model: XM540-W270, count: 2}   # two servos per joint (CAD)
+  arm_.*_lower_flex_joint: XM540-W270
   arm_.*_wrist_(tilt|roll)_joint: XM430-W350
   head_(pan|tilt)_joint: XM430-W350
   wheel_steer_.*_joint: XM540-W270

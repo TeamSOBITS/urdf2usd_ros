@@ -23,7 +23,8 @@ MODELS = {
 
 
 def joint_actuators(joint_names, config_data):
-    """{joint: {model, p_gain}} from the config's `actuators:` ({joint regex: model or {model, p_gain}})."""
+    """{joint: {model, p_gain, count}} from the config's `actuators:` ({joint regex: model or {model, p_gain, count}});
+    count = servos driving the joint together (their torques add)."""
     out = {}
     for pattern, spec in (config_data.get("actuators") or {}).items():
         spec = {"model": spec} if isinstance(spec, str) else dict(spec)
@@ -46,9 +47,10 @@ def servo_gains(spec, effort, velocity):
 
 
 def datasheet_mismatch(spec, effort, velocity, tol=0.05):
-    """Text when the URDF limits are not the model's datasheet torque / speed (e.g. a scaled effort), else None."""
-    m = MODELS[spec["model"]]
+    """Text when the URDF limits are not the datasheet torque (times count) / speed (e.g. a scaled effort), else None."""
+    m, n = MODELS[spec["model"]], spec.get("count", 1)
     bad = [f"{what} {have:.4g} vs {want:.4g}" for what, have, want in
-           (("effort", effort, m["stall_torque"]), ("velocity", velocity, m["no_load_speed"]))
+           (("effort", effort, n * m["stall_torque"]), ("velocity", velocity, m["no_load_speed"]))
            if not abs(have - want) <= tol * want]
-    return f"{spec['model']}: URDF {', '.join(bad)} (datasheet)" if bad else None
+    name = f"{n}x {spec['model']}" if n != 1 else spec["model"]
+    return f"{name}: URDF {', '.join(bad)} (datasheet)" if bad else None
