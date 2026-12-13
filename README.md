@@ -250,6 +250,10 @@ PhysX runs on the CPU by default (MBP broadphase): for one robot plus a few door
 The runner adds a physics scene to every opened stage that has none on its root layer, and a `/clock` graph.
 On each spawned robot it resolves `controllerConfig` to an absolute path (the node passes it to ROS as `--params-file`, which would resolve a relative path against the working directory): the converter writes it relative to the robot USD, and an absolute path baked on another machine falls back to the `<robot>_ros2_control.yaml` next to the USD.
 
+Spawned entities get what `mujoco_sim_server` gives them, so a robot launch is the same for both simulators (`utils/entity_drive.py`):
+`entity_namespace` becomes the namespace of the entity's ROS nodes (cameras); an articulation whose `ROS2_Control` graph is off (`graphs_off`) exchanges joint states and commands on `/isaac_sim/<entity>/joint_states|joint_commands` for `SimEntitySystem` (`server:=/isaac_sim`); `pose_drives.<entity>.<key>` set on `/isaac_sim` before the spawn give its root a pose drive (clamped mass-normalized PD wrench plus gravity compensation every physics step; a kinematic body is put at its target) and `world -> <root>` on `/tf`.
+The floating rig (`<hand>_description` `sim_minimal.launch.py simulator:=isaac`) uses them; its head camera is `scripts/export_camera.py --out <export>/usd/sensors/head_camera/head_camera.usda`, run once in Isaac's Python.
+
 #### Performance notes
 
 Measured with `rcw2026_arena` + SOBIT HOME, all sensors, headless, RTX 3080 Ti, 20 cores (`/clock` Hz at a 1/60 s step,

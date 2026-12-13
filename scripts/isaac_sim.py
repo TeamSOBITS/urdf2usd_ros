@@ -192,6 +192,25 @@ def report_entity(path, prim):
     return prim.HasAttribute("simulationInterfacesSpawned")
 
 
+def apply_namespace(prim):
+    """SpawnEntity's entity_namespace (isaac:namespace on the entity) for its namespaced ROS nodes (cameras), as
+    in MuJoCo; nodes exported without a namespace (/tf, /clock) keep theirs."""
+    from pxr import Usd
+    attr = prim.GetAttribute("isaac:namespace")
+    ns = (attr.Get() if attr else "") or ""
+    ns = ns.strip("/")
+    if not ns:
+        return
+    hits = 0
+    for p in Usd.PrimRange(prim):
+        a = p.GetAttribute("inputs:nodeNamespace") if p.GetTypeName() == "OmniGraphNode" else None
+        if a and a.Get() and a.Get().strip("/") != ns:
+            a.Set(ns)
+            hits += 1
+    if hits:
+        print(f"namespace {ns}: {hits} node(s) under {prim.GetPath()}", flush=True)
+
+
 def graphs_off(prim, patterns):
     """Switch sensors of a spawned robot off so Isaac neither renders nor publishes them: a graph is deactivated
     (its render product never exists), a single helper node keeps the graph but gets inputs:enabled = False."""
@@ -239,11 +258,12 @@ def set_attrs(prim, specs):
 
 
 def param_node(default):
-    """rclpy node /isaac_sim with the string parameter graphs_off (set from the container before a spawn)."""
+    """rclpy node /isaac_sim with the string parameter graphs_off (set from the container before a spawn); undeclared
+    parameters are accepted too: pose_drives.<entity>.<key> (utils/entity_drive.py)."""
     import rclpy
     if not rclpy.ok():
         rclpy.init()
-    node = rclpy.create_node("isaac_sim")
+    node = rclpy.create_node("isaac_sim", allow_undeclared_parameters=True)
     node.declare_parameter("graphs_off", default)
     return node
 
@@ -306,6 +326,12 @@ def main():
         run(app, args)
     except KeyboardInterrupt:
         pass
+    except BaseException:
+        import traceback
+        traceback.print_exc()  # app.close() ends the process before Python would print it
+        sys.stdout.flush()
+        sys.stderr.flush()
+        raise
     finally:
         app.close()
 
@@ -369,6 +395,8 @@ def run(app, args):
                         teleport.note_spawn(prim)
                     graphs_off(prim, node.get_parameter("graphs_off").value)
                     set_attrs(prim, args.set)
+                    apply_namespace(prim)
+                    drives.note_spawn(prim)
                     # Objects spawned by world resets must not steal the view; --camera pins it.
                     if viewer and not args.camera and is_robot(prim):
                         frame_robot(prim)
@@ -378,6 +406,8 @@ def run(app, args):
     node = param_node(args.off)
     from utils.robot_teleport import RobotTeleport
     teleport = RobotTeleport(node, ctx.get_stage)
+    from utils.entity_drive import EntityDrives
+    drives = EntityDrives(node, ctx.get_stage)
     sub = ctx.get_stage_event_stream().create_subscription_to_pop_by_type(  # noqa: F841  keep alive
         int(omni.usd.StageEventType.OPENED), on_opened)
     stage = handle_opened()
@@ -405,12 +435,23 @@ def run(app, args):
         omni.timeline.get_timeline_interface().play()
         print("playing", flush=True)
     print(f"READY domain={args.domain} rmw={args.rmw} services=simulation_interfaces", flush=True)
-    import rclpy
+    from rclpy.executors import SingleThreadedExecutor, TimeoutException
+    executor = SingleThreadedExecutor()
+    executor.add_node(node)
     stage = prim = None  # drain() reads ctx.get_stage(); don't pin the setup stage across /load_world
     while app.is_running():
         app.update()
-        rclpy.spin_once(node, timeout_sec=0)
+        for _ in range(200):  # every ready callback (pose targets, joint commands), not one per frame
+            try:
+                handler, _, _ = executor.wait_for_ready_callbacks(timeout_sec=0)
+            except TimeoutException:
+                break
+            handler()
+            if handler.exception() is not None:  # one bad message or request must not end the simulator
+                node.get_logger().error(f"callback failed: {handler.exception()!r}")
         drain()
+        drives.tick()
+    print("app is no longer running (window closed or Kit quit)", flush=True)
 
 
 if __name__ == "__main__":
