@@ -11,6 +11,10 @@ disable_gravity: true
 # Followers that get a PhysX mimic constraint from their URDF <mimic> (absent joints are ignored)
 physx_mimic_joints: [left_left_finger_joint, right_left_finger_joint, hand_left_finger_r_mcp_joint, hand_right_finger_r_mcp_joint]
 
+# MuJoCo: the links these joints move get stiff contacts (utils/mjcf_export.py PAD_CONTACT)
+mjcf:
+  pad_joints: (hand_.*_finger_.*|.*_finger)_joint
+
 # Teleop ready pose: head at eye height, hands above table height (a floor start wedges the hands under tables)
 initial_pose:
   head_float_z_joint: 1.2

@@ -28,6 +28,10 @@ joints:
 # Followers that get a PhysX mimic constraint from their URDF <mimic> (absent joints are ignored)
 physx_mimic_joints: [left_left_finger_joint, right_left_finger_joint]
 
+# MuJoCo: the links these joints move get stiff contacts (utils/mjcf_export.py PAD_CONTACT)
+mjcf:
+  pad_joints: .*_finger_joint
+
 # Isaac-only camera parameters, keyed by descriptor sensor names. ELP-USBFHD01M-L180 (180 deg fisheye) in its
 # 640x480 mode; calibration = yubi_description's camera_info (what the real usb_cam publishes: mean KB4 of 9 ELP
 # wrist units, AIRoA yubi-real2sim elp-mean-wrist-rgb). RTX draws the fisheye inside a circle of the image width,

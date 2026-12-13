@@ -22,6 +22,10 @@ default_drive:
 actuators:
   hand_.*_finger_.*_joint: XL330-M288
 
+# MuJoCo: the links these joints move get stiff contacts (utils/mjcf_export.py PAD_CONTACT)
+mjcf:
+  pad_joints: hand_.*_finger_.*_joint
+
 # Isaac-only camera parameters, keyed by descriptor sensor names (frames/topics/size/rate from the descriptor).
 # Calibrated 640x480 mode, HFOV 106.1 deg (sobit_home hand-cam-sim-parity): f = 20.955 / (2 tan(53.05 deg))
 sensors:

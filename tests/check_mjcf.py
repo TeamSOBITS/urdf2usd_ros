@@ -3,6 +3,7 @@
     cd <IsaacLab> && uv run --no-sync python <repo>/tests/check_mjcf.py --robot sobit_home
 """
 import argparse
+import re
 import os
 import sys
 import xml.etree.ElementTree as ET
@@ -151,6 +152,17 @@ def main():
         check("mimic couplings stiff (solref 0.004, rigid as in PhysX)", not soft, ", ".join(soft) or f"{len(eqs)} couplings")
     else:
         check("actuator gains / mimic", True, f"skipped (URDF not found: {urdf})")
+
+    pad_rx = (cfg.get("mjcf") or {}).get("pad_joints")
+    if pad_rx:
+        moved = {m.jnt_bodyid[j] for j in range(m.njnt) if re.fullmatch(pad_rx, mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_JOINT, j) or "")}
+        def under(b):
+            while b > 0 and b not in moved:
+                b = m.body_parentid[b]
+            return b > 0
+        pads = [g for g in range(m.ngeom) if (m.geom_contype[g] or m.geom_conaffinity[g]) and under(m.geom_bodyid[g])]
+        soft = [g for g in pads if not np.isclose(m.geom_solref[g][0], 0.004)]
+        check("gripper colliders stiff (solref 0.004)", pads and not soft, f"{len(pads)} colliders, {len(soft)} soft")
 
     # --- keyframe + hold on a floor ---
     key = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_KEY, "home")

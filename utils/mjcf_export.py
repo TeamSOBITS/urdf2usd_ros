@@ -219,6 +219,30 @@ def _stiff_mimic(root):
         e.set("solref", MIMIC_SOLREF)
     return len(eqs)
 
+# MuJoCo scales contact stiffness by the bodies' effective mass: few-gram finger links at the default solref sank 1-4 mm
+# into a held can (PhysX 0.1-0.4 mm) and it worked loose. solmix, not priority, so the floor's friction rule still holds.
+PAD_CONTACT = {"solref": "0.004 1", "solimp": "0.95 0.99 0.001", "solmix": "1000"}
+
+def _stiff_pads(root, pattern):
+    """Colliders of the bodies a joint matching `pattern` (config mjcf.pad_joints) moves, and of their children, get
+    PAD_CONTACT; against a priority-2 (low friction) object that object's own contact parameters still apply."""
+    if not pattern:
+        return 0
+    rx, n = re.compile(pattern), 0
+    def walk(body, moved):
+        nonlocal n
+        moved = moved or any(rx.fullmatch(j.get("name", "")) for j in body.findall("joint"))
+        if moved:
+            for g in body.findall("geom"):
+                if _collides(g):
+                    g.attrib.update(PAD_CONTACT)
+                    n += 1
+        for child in body.findall("body"):
+            walk(child, moved)
+    for body in root.find("worldbody").findall("body"):
+        walk(body, False)
+    return n
+
 def _usd_frames(stage):
     """{prim name: prim} of the stage's Xform-like prims (link frames), first match wins."""
     from pxr import Usd, UsdGeom
@@ -502,7 +526,7 @@ def _option_attrs(root, option):
 
 
 def export_mjcf(usd_path, mjcf_path, *, initial_pose=None, ground=False, keep_prims=None, sensors=None,
-                joint_attrs=None, option=None):
+                joint_attrs=None, option=None, pad_joints=None):
     """Write `mjcf_path` from the robot USD; returns counts (bodies, joints, actuators, meshes, eq constraints).
 
     initial_pose: {joint: SI value} for the `home` keyframe (default: the USD drive targets).
@@ -510,6 +534,7 @@ def export_mjcf(usd_path, mjcf_path, *, initial_pose=None, ground=False, keep_pr
     sensors: config `sensors` (descriptor-filled) for the cameras and rangefinder lidars.
     joint_attrs: config `mjcf.joints` {joint: {attribute: value}}, MuJoCo-only (e.g. armature).
     option: config `mjcf.option` {attribute: value} for <option> (e.g. impratio, cone).
+    pad_joints: config `mjcf.pad_joints`, regex of the gripper joints whose links get stiff contacts (PAD_CONTACT).
     """
     import mujoco
     import newton
@@ -547,6 +572,9 @@ def export_mjcf(usd_path, mjcf_path, *, initial_pose=None, ground=False, keep_pr
     stiff = _stiff_mimic(root)
     if stiff:
         print(f"  - {stiff} mimic coupling(s) stiffened (solref {MIMIC_SOLREF})")
+    pads = _stiff_pads(root, pad_joints)
+    if pads:
+        print(f"  - {pads} gripper collider(s) stiff (solref {PAD_CONTACT['solref']})")
     act = dict(_typed_actuators(root), mimic_dropped=dropped)
     sens = _add_sensors(root, stage, sensors)
     for old in root.findall("keyframe"):
@@ -564,5 +592,5 @@ def export_mjcf(usd_path, mjcf_path, *, initial_pose=None, ground=False, keep_pr
                 position=act["position"], velocity=act["velocity"], mimic_dropped=act["mimic_dropped"], cameras=sens["cameras"],
                 lidars=sens["lidars"], lidar_plugins=sens["plugin_lidars"], rangefinders=sens["rangefinders"],
                 ray_transparent=sens["ray_transparent"], colliders=stats["collision"], rgba_from_material=stats["material"],
-                rgba_default=stats["default"], frictionless=stats["frictionless"],
+                rgba_default=stats["default"], frictionless=stats["frictionless"], pads=pads,
                 size_mb=round(os.path.getsize(mjcf_path) / 1e6, 1))
