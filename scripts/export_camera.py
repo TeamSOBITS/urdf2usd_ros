@@ -1,7 +1,7 @@
 """A camera alone as a spawnable entity (no robot): the floating rig's head camera, posed by the runner's pose drive.
 
   python3 scripts/export_camera.py --out <sobits_sim_worlds>/export/usd/sensors/head_camera/head_camera.usda
-      [--name head_camera] [--width 1280] [--height 720] [--hfov 110] [--rate 30] [--namespace floating_ee]
+      [--name head_camera] [--width 1280] [--height 720] [--hfov 110] [--rate 30] [--namespace en02_op_floating]
 
 Layout: /<name> (default prim) / <name>_link (kinematic rigid body: the pose drive's root, TF child) /
 <name>_color_optical_frame / <name> (Camera) and the ROS camera graph ROS2_Camera_<name>: <ns>/<name>/color/image_raw
@@ -25,7 +25,7 @@ def parse_args():
     p.add_argument("--height", type=int, default=720)
     p.add_argument("--hfov", type=float, default=110.0, help="horizontal field of view [deg] (Gazebo / MuJoCo: 110)")
     p.add_argument("--rate", type=float, default=30.0)
-    p.add_argument("--namespace", default="floating_ee")
+    p.add_argument("--namespace", default="en02_op_floating")
     return p.parse_args()
 
 

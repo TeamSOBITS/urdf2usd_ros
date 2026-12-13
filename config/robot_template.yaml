@@ -21,7 +21,7 @@ import:
   # allow_missing_meshes: false # true = only warn when a package:// mesh cannot be found
   # expected_articulation_roots: 1 # only used by tests/convert_and_check.py
 
-# fix_base: true anchors the URDF root to the world (fixed rigs such as yubi_floating) as a fixed-base articulation;
+# fix_base: true anchors the URDF root to the world (fixed rigs, e.g. an arm on a table) as a fixed-base articulation;
 # default false = free root
 # fix_base: false
 
