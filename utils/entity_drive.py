@@ -12,7 +12,8 @@ Pose drive of the entity's root body, set on /isaac_sim before spawning with pos
   frame_pose  "x y z qw qx qy qz", the world pose of the targets' frame when their frame_id is not world / empty
   frequency   [Hz] and damping (ratio) of the mass-normalized PD (defaults 10, 1)
   max_force   [N] and max_torque [N m]: clamp of the PD wrench (defaults 50, 5); gravity is compensated on top
-  tf          true (default): world -> <root body> on /tf at the node's tf_rate
+  tf          true (default): <tf_frame> -> <root body> on /tf at the node's tf_rate
+  tf_frame    parent frame of that transform (default world; another frame is the one at frame_pose)
 An articulation root gets the clamped wrench before every physics step (at the root's centre of mass, with the
 whole articulation's weight and its moment added); a kinematic rigid body (the head camera) is put at the target
 through the entity's USD transform (a PhysX kinematic target alone moves neither the render nor its children). With
@@ -66,7 +67,7 @@ def _clamp(v, limit):
 class _Entity:
     def __init__(self, name, path, kind, root, child):
         self.name, self.path, self.kind, self.root, self.child = name, path, kind, root, child
-        self.drive, self.io, self.tf = None, False, False
+        self.drive, self.io, self.tf, self.tf_frame = None, False, False, "world"
         self.subs, self.state_pub = [], None
         self.view, self.hold, self.target = None, None, None
         self.dof_index, self.pos_targets, self.vel_targets, self.dirty = {}, None, None, False
@@ -135,6 +136,7 @@ class EntityDrives:
             fp = [float(v) for v in str(cfg.get("frame_pose", "0 0 0 1 0 0 0")).split()]
             e.drive["frame"] = (np.array(fp[:3]), np.array([fp[4], fp[5], fp[6], fp[3]]))
             e.tf = str(cfg.get("tf", "true")).lower() != "false"
+            e.tf_frame = str(cfg.get("tf_frame", "world"))
             topic = cfg["topic"] if cfg["topic"].startswith("/") else f"{ns}/{cfg['topic']}"
             e.subs.append(self._node.create_subscription(
                 self._PoseStamped, topic, lambda msg, e=e: self._on_target(e, msg), self._qos))
@@ -275,7 +277,7 @@ class EntityDrives:
         for e in list(self._entities.values()):
             if e.kind == "kinematic":
                 if e.tf:
-                    frames.append((e.child, e.target or e.hold))
+                    frames.append((e, e.target or e.hold))
                 continue
             if e.view is None:
                 continue
@@ -288,7 +290,7 @@ class EntityDrives:
             if e.io:
                 self._publish_joints(e, stamp)
             if e.tf and pose is not None:
-                frames.append((e.child, pose))
+                frames.append((e, pose))
         if stamp < self._last_stamp:  # sim time restarted (stop / world reload)
             self._next_tf = 0.0
         self._last_stamp = stamp
@@ -352,9 +354,14 @@ class EntityDrives:
     def _publish_tf(self, frames, stamp):
         from geometry_msgs.msg import TransformStamped
         msg = self._TFMessage()
-        for child, (pos, quat) in frames:
+        for e, (pos, quat) in frames:
+            parent = e.tf_frame
+            if parent != "world":  # the root in the frame at frame_pose
+                fpos, fquat = e.drive["frame"]
+                inv = _qconj(fquat)
+                pos, quat = _rot(inv, np.asarray(pos) - fpos), _qmul(inv, quat)
             t = TransformStamped()
-            t.header.stamp, t.header.frame_id, t.child_frame_id = self._stamp(stamp), "world", child
+            t.header.stamp, t.header.frame_id, t.child_frame_id = self._stamp(stamp), parent, e.child
             t.transform.translation.x, t.transform.translation.y, t.transform.translation.z = map(float, pos)
             r = t.transform.rotation
             r.x, r.y, r.z, r.w = map(float, quat)
