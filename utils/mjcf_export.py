@@ -208,6 +208,17 @@ def _drop_mimic_actuators(root):
         print(f"  - actuator on mimic joint {a.get('joint')} dropped")
     return len(dropped)
 
+# PhysX mimic joints are rigid; MuJoCo's default equality (solref 0.02) lets loaded followers drift from the leader.
+MIMIC_SOLREF = "0.004 1"
+
+def _stiff_mimic(root):
+    """Active joint equalities (URDF mimic) get MIMIC_SOLREF unless the source already set one."""
+    eqs = [e for eq in root.findall("equality") for e in eq.findall("joint")
+           if e.get("joint2") and e.get("active", "true") == "true" and e.get("solref") is None]
+    for e in eqs:
+        e.set("solref", MIMIC_SOLREF)
+    return len(eqs)
+
 def _usd_frames(stage):
     """{prim name: prim} of the stage's Xform-like prims (link frames), first match wins."""
     from pxr import Usd, UsdGeom
@@ -533,6 +544,9 @@ def export_mjcf(usd_path, mjcf_path, *, initial_pose=None, ground=False, keep_pr
     _joint_attrs(root, joint_attrs)
     _option_attrs(root, option)
     dropped = _drop_mimic_actuators(root)
+    stiff = _stiff_mimic(root)
+    if stiff:
+        print(f"  - {stiff} mimic coupling(s) stiffened (solref {MIMIC_SOLREF})")
     act = dict(_typed_actuators(root), mimic_dropped=dropped)
     sens = _add_sensors(root, stage, sensors)
     for old in root.findall("keyframe"):

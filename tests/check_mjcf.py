@@ -146,6 +146,9 @@ def main():
         missing = [f"{f}<-{l}" for f, l, mult, off in mimics
                    if (f, l) not in eqs or not (np.isclose(eqs[(f, l)][1], mult) and np.isclose(eqs[(f, l)][0], off))]
         check("mimic equality constraints", not missing, ", ".join(missing) or f"{len(mimics)} URDF mimic joints")
+        soft = [mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_JOINT, m.eq_obj1id[e]) for e in range(m.neq)
+                if int(m.eq_type[e]) == mujoco.mjtEq.mjEQ_JOINT and not np.isclose(m.eq_solref[e][0], 0.004)]
+        check("mimic couplings stiff (solref 0.004, rigid as in PhysX)", not soft, ", ".join(soft) or f"{len(eqs)} couplings")
     else:
         check("actuator gains / mimic", True, f"skipped (URDF not found: {urdf})")
 
