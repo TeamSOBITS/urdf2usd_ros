@@ -38,7 +38,8 @@ def main():
     print(f"Exporting {usd_path} -> {mjcf_path}")
     counts = export_mjcf(usd_path, mjcf_path, initial_pose=pose or None, ground=args.ground, keep_prims=args.keep_prim,
                          sensors=cfg.get("sensors"), joint_attrs=cfg.get("mjcf", {}).get("joints"),
-                         option=cfg.get("mjcf", {}).get("option"), pad_joints=cfg.get("mjcf", {}).get("pad_joints"))
+                         option=cfg.get("mjcf", {}).get("option"), pad_joints=cfg.get("mjcf", {}).get("pad_joints"),
+                         actuators=cfg.get("actuators"))
     print("SUCCESS: MJCF " + " ".join(f"{k}={v}" for k, v in counts.items()))
 
 if __name__ == "__main__":

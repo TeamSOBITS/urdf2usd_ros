@@ -4,7 +4,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from utils.actuators import MODELS, datasheet_mismatch, joint_actuators, servo_gains
+from utils.actuators import MODELS, datasheet_mismatch, joint_actuators, joint_armature, servo_gains
 from utils.drive_gains import (auto_gains, limit_warnings, links_without_inertial, resolve_gains, subtree_inertia,
                                usd_gain)
 
@@ -132,3 +132,12 @@ if __name__ == "__main__":
         if name.startswith("test_"):
             fn()
             print("ok", name)
+
+
+def test_joint_armature():
+    """A joint's own `joints.<name>.armature` wins; else its servo entry's; else none."""
+    cfg = {"actuators": {"hand_.*_joint": {"model": "XL330-M288", "armature": 0.001}},
+           "joints": {"hand_b_joint": {"armature": 0.01}}}
+    assert joint_armature("hand_a_joint", cfg) == 0.001
+    assert joint_armature("hand_b_joint", cfg) == 0.01
+    assert joint_armature("arm_joint", cfg) is None

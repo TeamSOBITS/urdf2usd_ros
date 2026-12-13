@@ -23,8 +23,8 @@ MODELS = {
 
 
 def joint_actuators(joint_names, config_data):
-    """{joint: {model, p_gain, count}} from the config's `actuators:` ({joint regex: model or {model, p_gain, count}});
-    count = servos driving the joint together (their torques add)."""
+    """{joint: {model, p_gain, count, armature}} from the config's `actuators:` ({joint regex: model or {model, p_gain,
+    count, armature}}); count = servos driving the joint together (their torques add)."""
     out = {}
     for pattern, spec in (config_data.get("actuators") or {}).items():
         spec = {"model": spec} if isinstance(spec, str) else dict(spec)
@@ -34,6 +34,15 @@ def joint_actuators(joint_names, config_data):
             if name not in out and re.fullmatch(pattern, name):
                 out[name] = spec
     return out
+
+
+def joint_armature(name, config_data):
+    """Armature (reflected rotor inertia, kg m^2) of a joint: config `joints.<name>.armature`, else its `actuators:`
+    entry's `armature` (one value for every joint that servo drives), else None."""
+    own = ((config_data.get("joints") or {}).get(name) or {}).get("armature")
+    if own is not None:
+        return own
+    return joint_actuators([name], config_data).get(name, {}).get("armature")
 
 
 def servo_gains(spec, effort, velocity):

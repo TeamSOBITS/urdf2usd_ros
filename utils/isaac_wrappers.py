@@ -7,6 +7,7 @@ from .isaac_version import IS_6
 from .urdf_prepare import prepare_urdf
 from .drive_gains import (subtree_inertia, links_without_inertial, limit_warnings, resolve_gains, usd_gain,
                           natural_frequency_hz)
+from .actuators import joint_armature
 from .urdf_friction import apply_link_friction
 from .initial_pose import initial_pose, apply_initial_pose_to_stage
 from .camera_info import lens_from_camera_info
@@ -56,7 +57,7 @@ def apply_drive_settings(stage, robot_prim_path, config_data, urdf_path=None):
             drive_api.GetDampingAttr().Set(d_usd)
             fn = f" | fn {natural_frequency_hz(k, info[name]):.1f} Hz" if info and name in info and k > 0 else ""
             print(f"  + Joint: {name} | {api_type} | k={k:.4g} d={d:.4g} (SI) | USD k={k_usd:.4g} d={d_usd:.4g}{fn}")
-        armature = ((config_data.get("joints") or {}).get(name) or {}).get("armature")
+        armature = joint_armature(name, config_data)
         if armature is not None:
             # Reflected inertia (kg m^2 / kg): regularises light links (two YUBI fingers on a floating hand gave NaN)
             prim.AddAppliedSchema("PhysxJointAPI")

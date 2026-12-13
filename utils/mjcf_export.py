@@ -492,6 +492,18 @@ def _joint_attrs(root, joints):
         raise ValueError(f"mjcf.joints: no such joints {sorted(joints)}")
 
 
+def _servo_armature(root, actuators):
+    """Armature from the config's `actuators:` entries on joints `mjcf.joints` left without one (as Isaac, joint_armature)."""
+    from .actuators import joint_actuators
+    names = [j.get("name") for j in root.iter("joint") if j.get("name") and j.get("armature") is None]
+    n = 0
+    for name, spec in joint_actuators(names, {"actuators": actuators or {}}).items():
+        if spec.get("armature") is not None:
+            next(j for j in root.iter("joint") if j.get("name") == name).set("armature", str(spec["armature"]))
+            n += 1
+    return n
+
+
 FLT_MIN = 1.1754944e-38
 
 
@@ -526,7 +538,7 @@ def _option_attrs(root, option):
 
 
 def export_mjcf(usd_path, mjcf_path, *, initial_pose=None, ground=False, keep_prims=None, sensors=None,
-                joint_attrs=None, option=None, pad_joints=None):
+                joint_attrs=None, option=None, pad_joints=None, actuators=None):
     """Write `mjcf_path` from the robot USD; returns counts (bodies, joints, actuators, meshes, eq constraints).
 
     initial_pose: {joint: SI value} for the `home` keyframe (default: the USD drive targets).
@@ -535,6 +547,7 @@ def export_mjcf(usd_path, mjcf_path, *, initial_pose=None, ground=False, keep_pr
     joint_attrs: config `mjcf.joints` {joint: {attribute: value}}, MuJoCo-only (e.g. armature).
     option: config `mjcf.option` {attribute: value} for <option> (e.g. impratio, cone).
     pad_joints: config `mjcf.pad_joints`, regex of the gripper joints whose links get stiff contacts (PAD_CONTACT).
+    actuators: config `actuators`, for the servo armature of joints mjcf.joints leaves without one.
     """
     import mujoco
     import newton
@@ -567,6 +580,9 @@ def export_mjcf(usd_path, mjcf_path, *, initial_pose=None, ground=False, keep_pr
         print(f"  - {flushed} subnormal mesh value(s) written as 0")
     _rename(root, stage)
     _joint_attrs(root, joint_attrs)
+    arm = _servo_armature(root, actuators)
+    if arm:
+        print(f"  - {arm} joint(s) with servo armature")
     _option_attrs(root, option)
     dropped = _drop_mimic_actuators(root)
     stiff = _stiff_mimic(root)

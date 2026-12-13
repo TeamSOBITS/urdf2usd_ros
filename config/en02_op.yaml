@@ -19,8 +19,10 @@ default_drive:
   max_sag_m: 0.002
   velocity_damping: 10.0
 
+# armature: the XL330-M288's reflected rotor inertia (estimate; ROBOTIS publishes none). Without it the light finger
+# links jittered under arm motion in MuJoCo and a held can crept out; 0.01 rang at these gains.
 actuators:
-  hand_.*_finger_.*_joint: XL330-M288
+  hand_.*_finger_.*_joint: {model: XL330-M288, armature: 0.001}
 
 # MuJoCo: the links these joints move get stiff contacts (utils/mjcf_export.py PAD_CONTACT)
 mjcf:
