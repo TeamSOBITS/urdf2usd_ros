@@ -17,8 +17,10 @@ Pose drive of the entity's root body, set on /isaac_sim before spawning with pos
 An articulation root gets the clamped wrench before every physics step (at the root's centre of mass, with the
 whole articulation's weight and its moment added); a kinematic rigid body (the head camera) is put at the target
 through the entity's USD transform (a PhysX kinematic target alone moves neither the render nor its children). With
-no target yet, or after the simulation stops, the root holds where it is.
+no target yet, or after the simulation stops, the root holds where it is. A root that flies apart (a solver blow-up,
+non-finite or past BLOWUP) is put back at rest where it was a quarter second before, with a warning.
 """
+import collections
 import math
 import time
 
@@ -27,6 +29,8 @@ import numpy as np
 DEFAULTS = {"frequency": 10.0, "damping": 1.0, "max_force": 50.0, "max_torque": 5.0}
 CONTROL_NODE = "isaacsim.ros2.control.ROS2ControlManager"
 IDX = np.array([0], dtype=np.int32)
+BLOWUP = (50.0, 500.0)  # root speeds [m/s, rad/s] of a solver blow-up (it reaches 1e9 within a few steps)
+HISTORY = 64  # sane root poses kept (physics steps); a blow-up resets to the oldest, before the hand got stuck
 
 
 def _qmul(a, b):  # quaternions as (x, y, z, w)
@@ -75,6 +79,7 @@ class _Entity:
         self.spawn_pose = self.failing = None
         self.fresh = True  # PhysX parses a spawned entity on the next frame: no view before that
         self.rel = self.xform_op = None  # kinematic: root in the entity prim's frame, the entity's transform op
+        self.good, self.resets = collections.deque(maxlen=HISTORY), 0  # recent sane root poses; blow-up resets
 
 
 class EntityDrives:
@@ -266,6 +271,7 @@ class EntityDrives:
         # first view: the spawn pose (the body may have fallen a frame before it); later: where the stop left it
         e.hold = e.spawn_pose or (pose[:3], pose[3:7])
         e.spawn_pose, e.target = None, None
+        e.good.clear()
 
     # ------------------------------------------------------------------ physics (before every step)
     def _on_step(self, dt):
@@ -308,16 +314,34 @@ class EntityDrives:
         root = np.asarray(v.get_root_transforms(), float)[0]
         pos, quat = root[:3], root[3:7]
         if e.drive:
-            self._apply_wrench(e, v, pos, quat)
+            vel = np.asarray(v.get_root_velocities(), float)[0]
+            if (not np.isfinite(root).all() or not np.isfinite(vel).all()
+                    or np.linalg.norm(vel[:3]) > BLOWUP[0] or np.linalg.norm(vel[3:6]) > BLOWUP[1]):
+                return self._reset(e, v, vel)
+            e.good.append((pos.copy(), quat.copy()))
+            self._apply_wrench(e, v, pos, quat, vel)
         return pos, quat
 
-    def _apply_wrench(self, e, v, pos, quat):
+    def _reset(self, e, v, vel):
+        """The articulation at rest where it was HISTORY steps ago (else the hold), its joints at their targets."""
+        pos, quat = e.good[0] if e.good else e.hold
+        e.good.clear()
+        v.set_root_transforms(np.array([[*pos, *quat]], np.float32), IDX)
+        v.set_root_velocities(np.zeros((1, 6), np.float32), IDX)
+        q = np.asarray(v.get_dof_position_targets(), np.float32).copy()
+        v.set_dof_positions(np.where(np.isfinite(q), q, 0.0).astype(np.float32), IDX)
+        v.set_dof_velocities(np.zeros_like(q), IDX)
+        e.resets += 1
+        self._log.warning(f"entity {e.name}: physics blew up (root {np.linalg.norm(vel[:3]):.3g} m/s, "
+                          f"{np.linalg.norm(vel[3:6]):.3g} rad/s), reset ({e.resets} so far)", throttle_duration_sec=2.0)
+        return pos, quat
+
+    def _apply_wrench(self, e, v, pos, quat, vel):
         """mujoco_sim_server's drive: clamped mass-normalized PD on the root plus the articulation's weight."""
         d = e.drive
         w = 2.0 * math.pi * d["frequency"]
         kp, kd = w * w, 2.0 * d["damping"] * w
         links = np.asarray(v.get_link_transforms(), float)[0]
-        vel = np.asarray(v.get_root_velocities(), float)[0]
         n = len(e.mass)
         rots = [_matrix(links[i, 3:7]) for i in range(n)]
         coms = np.array([links[i, :3] + rots[i] @ e.coms[i, :3] for i in range(n)])
