@@ -60,7 +60,8 @@ def controllers_config(cfg, desc):
     an unknown name with a `type` adds a controller). `ros2.control.diff_drive: false` leaves diff_drive bases out.
     """
     rc = cfg.get("ros2", {}).get("control") or {}
-    manager = {"update_rate": int(rc.get("update_rate", 100)), "use_sim_time": True,
+    # enforce_command_limits: commands clamped to the URDF range and velocity, as the MuJoCo and Gazebo robots do
+    manager = {"update_rate": int(rc.get("update_rate", 100)), "use_sim_time": True, "enforce_command_limits": True,
                JSB: {"type": f"{JSB}/JointStateBroadcaster"}}
     out = {_key("controller_manager"): {"ros__parameters": manager}}
     for spec in desc.controllers():

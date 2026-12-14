@@ -33,7 +33,7 @@ def test_sobit_light_controllers():
         "hand_position_controller": rc.JTC, "wheel_controller": rc.DIFF_DRIVE,
     }
     manager = _params(out, "controller_manager")
-    assert manager["update_rate"] == 100 and manager["use_sim_time"] is True
+    assert manager["update_rate"] == 100 and manager["use_sim_time"] is True and manager["enforce_command_limits"] is True
     arm = _params(out, "arm_position_controller")
     assert arm["joints"] == desc.group("manipulator").joints
     assert arm["command_interfaces"] == ["position"] and arm["state_interfaces"] == ["position", "velocity"]
