@@ -18,13 +18,14 @@ default_drive:
   max_sag_m: 0.002
   velocity_damping: 10.0
 
-# Its URDF has no finger inertia, so the auto gain is ~0; same order as the EN02-OP mcp joints; leader damping for
-# zeta ~1 with the armature below
+# Its URDF has no finger inertia, so the auto gain is ~0. Stiff enough that a finger blocked by an object pushes
+# at the XM430's 4.1 N.m stall (a Dynamixel position loop saturates): at 10 the lab fingers held a can at ~3 N.m
+# and it slipped out in Isaac. Leader damping for zeta ~1 with the armature below
 joints:
-  left_right_finger_joint: {stiffness: 10.0, damping: 0.65}
-  left_left_finger_joint: {stiffness: 10.0, damping: 0.2}
-  right_right_finger_joint: {stiffness: 10.0, damping: 0.65}
-  right_left_finger_joint: {stiffness: 10.0, damping: 0.2}
+  left_right_finger_joint: {stiffness: 50.0, damping: 1.42}
+  left_left_finger_joint: {stiffness: 50.0, damping: 0.2}
+  right_right_finger_joint: {stiffness: 50.0, damping: 1.42}
+  right_left_finger_joint: {stiffness: 50.0, damping: 0.2}
 
 # armature: the geared servo's reflected rotor inertia (estimate; lab build XM430, official also Dynamixel). With less
 # (0.001 too) the light fingers blew the PhysX hand up on contact (NaN); MuJoCo gets the same
