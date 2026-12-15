@@ -64,6 +64,20 @@ def apply_drive_settings(stage, robot_prim_path, config_data, urdf_path=None):
             prim.CreateAttribute("physxJoint:armature", Sdf.ValueTypeNames.Float).Set(float(armature))
             print(f"  + Joint: {name} | armature {float(armature):.4g}")
 
+# Explicit +-1e10 rad (deg in USD) on URDF continuous joints: PhysX wraps a revolute joint without limits to +-2 pi
+# (eREVOLUTE), with limits it stays unwrapped like MuJoCo, Gazebo and the encoders; the MJCF export reads it as unlimited
+CONTINUOUS_LIMIT_DEG = float(np.degrees(1e10))
+
+def apply_continuous_joint_limits(stage, robot_prim_path, urdf_path):
+    import xml.etree.ElementTree as ET
+    names = {j.get("name") for j in ET.parse(urdf_path).getroot().findall("joint") if j.get("type") == "continuous"}
+    for prim in Usd.PrimRange(stage.GetPrimAtPath(robot_prim_path)):
+        if prim.GetName() in names and prim.IsA(UsdPhysics.RevoluteJoint):
+            joint = UsdPhysics.RevoluteJoint(prim)
+            joint.CreateLowerLimitAttr().Set(-CONTINUOUS_LIMIT_DEG)
+            joint.CreateUpperLimitAttr().Set(CONTINUOUS_LIMIT_DEG)
+            print(f"  + Joint: {prim.GetName()} | continuous: limits +-1e10 rad (PhysX keeps it unwrapped)")
+
 def apply_collision_approximation(stage, robot_prim_path, config_data, urdf_path):
     """Per-link mesh collision approximation from `collision_approximation` (the import uses convex hulls).
 

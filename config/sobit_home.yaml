@@ -99,23 +99,6 @@ sensors:
     rotation: [180, 0, 0]
     visible: false
 
-  # Calibrated 640x480 mode, HFOV 106.1 deg (sobit_home hand-cam-sim-parity): f = 20.955 / (2 tan(53.05 deg))
-  hand_left_camera:
-    horizontal_aperture: 20.955
-    vertical_aperture: 15.716
-    focal_length: 7.881
-    clipping_range: [0.01, 20.0]
-    rotation: [180, 0, 0]
-    visible: false
-
-  hand_right_camera:
-    horizontal_aperture: 20.955
-    vertical_aperture: 15.716
-    focal_length: 7.881
-    clipping_range: [0.01, 20.0]
-    rotation: [180, 0, 0]
-    visible: false
-
   # Two UST lidars like the real robot; the ROS side merges them into lidar_scan (merge_2_scan.launch.py)
   lidar_front:
     implementation: "rtx"
