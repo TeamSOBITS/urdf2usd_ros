@@ -49,11 +49,13 @@ joints:
     stiffness: 2865.0
     damping: 286.5
 
+# Gripper pads: the links these joints move (and their children) get stiff contacts and torsional friction in
+# MuJoCo (utils/mjcf_export.py PAD_CONTACT) and the same torsional friction in Isaac (isaac_wrappers.apply_pad_torsion)
+pad_joints: hand_.*joint
+
 # MuJoCo-only (MJCF export), the USD is unchanged. MuJoCo has no joint speed limit: steer damping stands in for the
 # XM430's (4.8 rad/s), a quarter turn in about 0.4 s as Isaac Sim. armature = geared-motor rotor inertia.
 mjcf:
-  # gripper links get stiff contacts (utils/mjcf_export.py PAD_CONTACT)
-  pad_joints: hand_.*joint
   joints:
     wheel_f_l_steer_joint: {damping: 57, armature: 0.01}
     wheel_f_r_steer_joint: {damping: 57, armature: 0.01}

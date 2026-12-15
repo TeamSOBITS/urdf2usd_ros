@@ -38,14 +38,16 @@ joints:
     stiffness: 1000.0
     damping: 20.0
 
+# Gripper pads: the links these joints move (and their children) get stiff contacts and torsional friction in
+# MuJoCo (utils/mjcf_export.py PAD_CONTACT) and the same torsional friction in Isaac (isaac_wrappers.apply_pad_torsion)
+pad_joints: hand_(sub_)?joint
+
 # MuJoCo-only joint attributes (scripts/usd2mjcf.py). Wheel rotor inertia: without it the 0.2 kg wheels
 # under the kv 10 velocity actuators threw their reaction torque on the body, which reared onto the
 # body box at every start (the base has no rear support) and lurched 0.14 m past the command.
 mjcf:
   # Elliptic cone + impratio 10: with the default pyramidal cone a closed hand let the can creep out.
   option: {impratio: 10, cone: elliptic}
-  # gripper links get stiff contacts (utils/mjcf_export.py PAD_CONTACT)
-  pad_joints: hand_(sub_)?joint
   joints:
     base_l_drive_wheel_joint: {armature: 0.01}
     base_r_drive_wheel_joint: {armature: 0.01}

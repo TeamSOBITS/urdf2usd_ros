@@ -24,9 +24,13 @@ default_drive:
 actuators:
   hand_.*_finger_.*_joint: {model: XL330-M288, armature: 0.001}
 
-# MuJoCo: the links these joints move get stiff contacts (utils/mjcf_export.py PAD_CONTACT)
-mjcf:
-  pad_joints: hand_.*_finger_.*_joint
+# Followers that get a PhysX mimic constraint from their URDF <mimic> (absent joints are ignored); without it
+# r_mcp's own drive held it at 0 and the coupled l_mcp reached half its target in Isaac
+physx_mimic_joints: [hand_left_finger_r_mcp_joint, hand_right_finger_r_mcp_joint]
+
+# Gripper pads: the links these joints move (and their children) get stiff contacts and torsional friction in
+# MuJoCo (utils/mjcf_export.py PAD_CONTACT) and the same torsional friction in Isaac (isaac_wrappers.apply_pad_torsion)
+pad_joints: hand_.*_finger_.*_joint
 
 # Isaac-only camera parameters, keyed by descriptor sensor names (frames/topics/size/rate from the descriptor).
 # Calibrated 640x480 mode, HFOV 106.1 deg (sobit_home hand-cam-sim-parity): f = 20.955 / (2 tan(53.05 deg))

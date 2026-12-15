@@ -221,11 +221,15 @@ def _stiff_mimic(root):
 
 # MuJoCo scales contact stiffness by the bodies' effective mass: few-gram finger links at the default solref sank 1-4 mm
 # into a held can (PhysX 0.1-0.4 mm) and it worked loose. solmix, not priority, so the floor's friction rule still holds.
-PAD_CONTACT = {"solref": "0.004 1", "solimp": "0.95 0.99 0.001", "solmix": "1000"}
+# condim 4: torsional friction (coefficient PAD_TORSION m), else a can pinched by two pads pivots about the jaw axis;
+# Isaac gets the same as the pads' PhysX torsional patch radius (isaac_wrappers.apply_pad_torsion).
+PAD_TORSION = 0.005
+PAD_CONTACT = {"solref": "0.004 1", "solimp": "0.95 0.99 0.001", "solmix": "1000", "condim": "4"}
 
 def _stiff_pads(root, pattern):
-    """Colliders of the bodies a joint matching `pattern` (config mjcf.pad_joints) moves, and of their children, get
-    PAD_CONTACT; against a priority-2 (low friction) object that object's own contact parameters still apply."""
+    """Colliders of the bodies a joint matching `pattern` (config pad_joints) moves, and of their children, get
+    PAD_CONTACT and torsional friction PAD_TORSION; against a priority-2 (low friction) object that object's own
+    contact parameters still apply."""
     if not pattern:
         return 0
     rx, n = re.compile(pattern), 0
@@ -236,6 +240,8 @@ def _stiff_pads(root, pattern):
             for g in body.findall("geom"):
                 if _collides(g):
                     g.attrib.update(PAD_CONTACT)
+                    mu = (g.get("friction") or "1 0.005 0.0001").split()
+                    g.set("friction", f"{mu[0]} {PAD_TORSION:g} {mu[2] if len(mu) > 2 else '0.0001'}")
                     n += 1
         for child in body.findall("body"):
             walk(child, moved)
@@ -546,7 +552,7 @@ def export_mjcf(usd_path, mjcf_path, *, initial_pose=None, ground=False, keep_pr
     sensors: config `sensors` (descriptor-filled) for the cameras and rangefinder lidars.
     joint_attrs: config `mjcf.joints` {joint: {attribute: value}}, MuJoCo-only (e.g. armature).
     option: config `mjcf.option` {attribute: value} for <option> (e.g. impratio, cone).
-    pad_joints: config `mjcf.pad_joints`, regex of the gripper joints whose links get stiff contacts (PAD_CONTACT).
+    pad_joints: config `pad_joints`, regex of the gripper joints whose links get stiff contacts (PAD_CONTACT).
     actuators: config `actuators`, for the servo armature of joints mjcf.joints leaves without one.
     """
     import mujoco

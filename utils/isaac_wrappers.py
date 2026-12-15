@@ -1,4 +1,5 @@
 import os
+import re
 import itertools
 import numpy as np
 from pxr import Usd, UsdGeom, UsdPhysics, Gf, Sdf
@@ -153,6 +154,36 @@ def apply_physx_mimic(stage, robot_prim_path, config_data):
         if drive:
             drive.GetStiffnessAttr().Set(0.0)
         print(f"  + PhysX mimic: {prim.GetName()} = {coef} * {ref[0].name} ({axis})")
+
+def apply_pad_torsion(stage, robot_prim_path, config_data):
+    """Torsional friction on the colliders the `pad_joints` joints move (and their children): a fixed PhysX patch radius
+    PAD_TORSION, MuJoCo's torsional coefficient on the same pads. Instanced colliders are de-instanced to take it."""
+    pattern = config_data.get("pad_joints")
+    if not pattern:
+        return
+    from pxr import PhysxSchema
+    from .mjcf_export import PAD_TORSION
+    rx, robot = re.compile(pattern), stage.GetPrimAtPath(robot_prim_path)
+    links = {str(t) for p in Usd.PrimRange(robot) if p.IsA(UsdPhysics.Joint) and rx.fullmatch(p.GetName())
+             for t in UsdPhysics.Joint(p).GetBody1Rel().GetTargets()}
+    done = set()
+    for link in sorted(links):
+        top = stage.GetPrimAtPath(link)
+        roots = set()
+        for p in Usd.PrimRange(top, Usd.TraverseInstanceProxies()):
+            if p.HasAPI(UsdPhysics.CollisionAPI) and p.IsInstanceProxy():
+                while p.IsInstanceProxy():
+                    p = p.GetParent()
+                roots.add(p.GetPath())
+        for path in roots:
+            stage.GetPrimAtPath(path).SetInstanceable(False)
+        for p in Usd.PrimRange(top):
+            if p.HasAPI(UsdPhysics.CollisionAPI) and p.GetPath() not in done:
+                api = PhysxSchema.PhysxCollisionAPI.Apply(p)
+                api.CreateTorsionalPatchRadiusAttr().Set(0.0)
+                api.CreateMinTorsionalPatchRadiusAttr().Set(PAD_TORSION)
+                done.add(p.GetPath())
+    print(f"  + Pad torsional friction: {len(done)} colliders under {len(links)} links (patch radius {PAD_TORSION} m)")
 
 def apply_initial_pose(stage, robot_prim_path, config_data, urdf_path=None):
     apply_initial_pose_to_stage(stage, robot_prim_path, initial_pose(urdf_path, config_data))

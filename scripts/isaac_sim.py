@@ -311,6 +311,9 @@ def main():
     extra = list(args.kit_arg)
     if not args.gpu_physics and not any("physics/numThreads" in a for a in extra):
         extra.append("--/persistent/physics/numThreads=0")  # one robot: physics on the main thread is ~6% faster
+    if not any("collisionApproximateCylinders" in a for a in extra):
+        # cylinder colliders as convex meshes: as custom geometry the YUBI's convex finger hulls passed through a can
+        extra.append("--/physics/collisionApproximateCylinders=true")
     cfg = {"headless": args.headless, "renderer": "RayTracedLighting", "extra_args": extra,
            "limit_cpu_threads": args.cpu_threads}
     if args.headless:
