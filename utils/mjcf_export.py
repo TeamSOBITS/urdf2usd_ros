@@ -221,9 +221,9 @@ def _stiff_mimic(root):
 
 # MuJoCo scales contact stiffness by the bodies' effective mass: few-gram finger links at the default solref sank 1-4 mm
 # into a held can (PhysX 0.1-0.4 mm) and it worked loose. solmix, not priority, so the floor's friction rule still holds.
-# condim 4: torsional friction (coefficient PAD_TORSION m), else a can pinched by two pads pivots about the jaw axis;
-# Isaac gets the same as the pads' PhysX torsional patch radius (isaac_wrappers.apply_pad_torsion).
-PAD_TORSION = 0.005
+# condim 4: torsional friction (coefficient PAD_TORSION m), else a can pinched by two pads pivots about the jaw axis
+# (YUBI: 21 deg at 0.005, 5.5 at 0.02 as in Isaac); Isaac gets it as the pads' PhysX torsional patch radius.
+PAD_TORSION = 0.02
 PAD_CONTACT = {"solref": "0.004 1", "solimp": "0.95 0.99 0.001", "solmix": "1000", "condim": "4"}
 
 def _stiff_pads(root, pattern):
