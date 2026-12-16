@@ -90,9 +90,6 @@ sensors:
     clipping_range: [0.01, 20.0]
     rotation: [180, 0, 0]
     visible: false
-    # The lens sits 1.1 cm (rear 0.8 cm) behind the Kachaka shell mesh, which has no window: 2 cm forward puts the
-    # camera outside it at the 0.01 m near plane (USD and MJCF; the gz sensor pose, gazebo.urdf.xacro, likewise)
-    forward_offset: 0.02
 
   camera_rear:
     horizontal_aperture: 20.955
@@ -101,9 +98,6 @@ sensors:
     clipping_range: [0.01, 20.0]
     rotation: [180, 0, 0]
     visible: false
-    # The lens sits 1.1 cm (rear 0.8 cm) behind the Kachaka shell mesh, which has no window: 2 cm forward puts the
-    # camera outside it at the 0.01 m near plane (USD and MJCF; the gz sensor pose, gazebo.urdf.xacro, likewise)
-    forward_offset: 0.02
 
   lidar:
     implementation: "rtx"

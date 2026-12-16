@@ -347,11 +347,6 @@ def _add_sensors(root, stage, sensors):
             continue
         body, pos, quat = found
         if kind == "camera":
-            # forward_offset [m]: along the viewing axis (optical +Z), as the USD camera: a lens behind a closed
-            # shell mesh (no window) sees out at the 0.01 m near plane; the frame and TF stay where the URDF has them.
-            offset = float(s.get("forward_offset", 0.0))
-            if offset:
-                pos = tuple(p + d for p, d in zip(pos, _qrot(quat, (0.0, 0.0, offset))))
             # MuJoCo cameras look along -Z with +Y up; ROS optical frames along +Z with +Y down
             cam = ET.SubElement(body, "camera", name=name, pos=_fmt(pos), quat=_fmt(_qmul(quat, (0.0, 1.0, 0.0, 0.0))))
             va, fl = s.get("vertical_aperture"), s.get("focal_length")
@@ -360,8 +355,7 @@ def _add_sensors(root, stage, sensors):
             if s.get("image_width") and s.get("image_height"):
                 cam.set("resolution", f"{int(s['image_width'])} {int(s['image_height'])}")
             counts["cameras"] += 1
-            print(f"  + camera {name} on {body.get('name')} fovy {cam.get('fovy', 'default')} {cam.get('resolution', '')}"
-                  + (f" forward_offset {offset} m" if offset else ""))
+            print(f"  + camera {name} on {body.get('name')} fovy {cam.get('fovy', 'default')} {cam.get('resolution', '')}")
             continue
         p = {**LIDAR_DEFAULTS, **(s.get("mujoco") or {})}
         ET.SubElement(body, "site", name=name, pos=_fmt(pos), quat=_fmt(quat), size="0.005")
