@@ -236,6 +236,10 @@ def _create_camera(stage, path, config):
     rot = config.get("rotation", None)
     if rot:
         UsdGeom.XformCommonAPI(cam_prim).SetRotate(Gf.Vec3f(*rot))
+    # forward_offset [m]: along the viewing axis (frame +Z), as the MJCF camera; the frame and TF stay
+    off = float(config.get("forward_offset", 0.0))
+    if off:
+        UsdGeom.XformCommonAPI(cam_prim).SetTranslate(Gf.Vec3d(0.0, 0.0, off))
 
     # 6.x ROS camera helpers take their rate from the sensor prim (frameSkipCount deprecated)
     if IS_6:

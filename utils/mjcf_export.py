@@ -347,10 +347,9 @@ def _add_sensors(root, stage, sensors):
             continue
         body, pos, quat = found
         if kind == "camera":
-            # mujoco.forward_offset [m]: along the viewing axis (optical +Z). MuJoCo has one global near plane, so a
-            # camera behind a closed shell (no window in the mesh, where gz and Isaac hide it with a near clip)
-            # renders the shell; the offset puts it in front, the frame and TF stay where the URDF has them.
-            offset = float((s.get("mujoco") or {}).get("forward_offset", 0.0))
+            # forward_offset [m]: along the viewing axis (optical +Z), as the USD camera: a lens behind a closed
+            # shell mesh (no window) sees out at the 0.01 m near plane; the frame and TF stay where the URDF has them.
+            offset = float(s.get("forward_offset", 0.0))
             if offset:
                 pos = tuple(p + d for p, d in zip(pos, _qrot(quat, (0.0, 0.0, offset))))
             # MuJoCo cameras look along -Z with +Y up; ROS optical frames along +Z with +Y down
