@@ -70,6 +70,7 @@ mjcf:
 # Depth: Isaac renders 32FC1 metres, so it publishes on the float topic and sobit_pro_bringup's robot.launch.py
 # (sobits_sim_worlds' sim_depth_to_mm) republishes the descriptor's raw topic in 16UC1 millimetres, 0 outside the
 # camera's range, as the real drivers do. clipping_range stays wide: it would clip the colour image too
+# Near 0.01 m on every camera, colour and depth, as in Gazebo and MuJoCo (one near plane for all cameras there)
 # Camera focal_length = 20.955 / (2 tan(HFOV/2)); vertical_aperture = 20.955 * height / width
 sensors:
   # ASUS Xtion, 640x480, HFOV 58 deg (4:3 -> vertical aperture 15.716)
@@ -78,7 +79,7 @@ sensors:
     horizontal_aperture: 20.955
     vertical_aperture: 15.716
     focal_length: 18.902
-    clipping_range: [0.1, 20.0]
+    clipping_range: [0.01, 20.0]
     rotation: [180, 0, 0]
     visible: false
 
@@ -88,7 +89,7 @@ sensors:
     horizontal_aperture: 20.955
     vertical_aperture: 11.861
     focal_length: 11.041
-    clipping_range: [0.07, 20.0]
+    clipping_range: [0.01, 20.0]
     rotation: [180, 0, 0]
     visible: false
 
@@ -98,7 +99,7 @@ sensors:
     horizontal_aperture: 20.955
     vertical_aperture: 15.716
     focal_length: 16.446
-    clipping_range: [0.1, 20.0]
+    clipping_range: [0.01, 20.0]
     rotation: [180, 0, 0]
     visible: false
 
