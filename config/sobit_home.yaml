@@ -89,13 +89,14 @@ end_effectors:
 # Depth: Isaac renders 32FC1 metres, so it publishes on the float topic and sobit_home_bringup's robot.launch.py
 # (sobits_sim_worlds' sim_depth_to_mm) republishes the descriptor's raw topic in 16UC1 millimetres, 0 outside the
 # camera's range, as the real driver does. clipping_range stays wide: it would clip the colour image too
+# Near 0.01 m on every camera, colour and depth, as in Gazebo and MuJoCo (one near plane for all cameras there)
 sensors:
   head_camera:
     depth: {topic: head_camera/depth/image_float}
     horizontal_aperture: 20.955
     vertical_aperture: 11.78
     focal_length: 15.0
-    clipping_range: [0.1, 20.0]
+    clipping_range: [0.01, 20.0]
     rotation: [180, 0, 0]
     visible: false
 

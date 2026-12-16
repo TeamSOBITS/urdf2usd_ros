@@ -58,7 +58,7 @@ def main():
     h_ap = 20.955
     cam_cfg = {"horizontal_aperture": h_ap, "vertical_aperture": h_ap * args.height / args.width,
                "focal_length": h_ap / (2.0 * math.tan(math.radians(args.hfov) / 2.0)),
-               "clipping_range": [0.05, 20.0], "rotation": [180, 0, 0], "visible": False,
+               "clipping_range": [0.01, 20.0], "rotation": [180, 0, 0], "visible": False,
                "image_width": args.width, "image_height": args.height, "update_rate": args.rate}
     _create_camera(stage, f"{optical.GetPath()}/{n}", cam_cfg)
     frame = f"{n}_color_optical_frame"
