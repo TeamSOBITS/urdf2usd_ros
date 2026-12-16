@@ -249,6 +249,28 @@ def _stiff_pads(root, pattern):
         walk(body, False)
     return n
 
+# ros2_control (enforce_command_limits) disables a controller once a joint is measured past its URDF limit. PhysX stops
+# fingers at the limit; MuJoCo's soft limit let fast EN02-OP swings overshoot by 0.05 rad. Stiff, slightly inset stops.
+FINGER_STOP_SOLREF = "0.002 1"
+FINGER_STOP_INSET = 0.02  # [rad]
+
+def _hard_finger_stops(root, pattern):
+    """Limited hinge joints matching `pattern` (config pad_joints): range FINGER_STOP_INSET inside the URDF range,
+    solreflimit FINGER_STOP_SOLREF (clamped by MuJoCo to 2 timesteps). Slides (parallel grippers) are left as they are."""
+    if not pattern:
+        return 0
+    rx, n = re.compile(pattern), 0
+    for j in root.iter("joint"):
+        if (j.get("type", "hinge") != "hinge" or not rx.fullmatch(j.get("name", "")) or j.get("range") is None
+                or j.get("limited", "auto") == "false"):
+            continue
+        lo, hi = (float(v) for v in j.get("range").split())
+        if hi - lo > 4 * FINGER_STOP_INSET:
+            j.set("range", f"{lo + FINGER_STOP_INSET:.9g} {hi - FINGER_STOP_INSET:.9g}")
+            j.set("solreflimit", FINGER_STOP_SOLREF)
+            n += 1
+    return n
+
 def _usd_frames(stage):
     """{prim name: prim} of the stage's Xform-like prims (link frames), first match wins."""
     from pxr import Usd, UsdGeom
@@ -597,6 +619,9 @@ def export_mjcf(usd_path, mjcf_path, *, initial_pose=None, ground=False, keep_pr
     pads = _stiff_pads(root, pad_joints)
     if pads:
         print(f"  - {pads} gripper collider(s) stiff (solref {PAD_CONTACT['solref']})")
+    stops = _hard_finger_stops(root, pad_joints)
+    if stops:
+        print(f"  - {stops} finger joint(s): stops {FINGER_STOP_INSET} rad inside the URDF range, solreflimit {FINGER_STOP_SOLREF}")
     act = dict(_typed_actuators(root), mimic_dropped=dropped)
     sens = _add_sensors(root, stage, sensors)
     for old in root.findall("keyframe"):

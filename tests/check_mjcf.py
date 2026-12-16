@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from utils.mjcf_export import PAD_TORSION, sanitised_stage, strip_plugins  # first: registers Newton USD schemas before pxr opens a stage
+from utils.mjcf_export import FINGER_STOP_SOLREF, PAD_TORSION, sanitised_stage, strip_plugins  # first: registers Newton USD schemas before pxr opens a stage
 from utils.config import load_config
 from utils.drive_gains import needs_urdf, resolve_gains, subtree_inertia
 from utils.initial_pose import initial_pose
@@ -165,6 +165,10 @@ def main():
         check("gripper colliders stiff (solref 0.004)", pads and not soft, f"{len(pads)} colliders, {len(soft)} soft")
         flat = [g for g in pads if m.geom_condim[g] < 4 or not np.isclose(m.geom_friction[g][1], PAD_TORSION)]
         check("gripper colliders torsional friction (condim 4, PAD_TORSION)", pads and not flat, f"{len(flat)} without")
+        fingers = [j for j in range(m.njnt) if m.jnt_type[j] == mujoco.mjtJoint.mjJNT_HINGE and m.jnt_limited[j]
+                   and re.fullmatch(pad_rx, mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_JOINT, j) or "")]
+        soft = [j for j in fingers if not np.isclose(m.jnt_solref[j][0], float(FINGER_STOP_SOLREF.split()[0]))]
+        check("finger hinge stops stiff (FINGER_STOP_SOLREF)", not soft, f"{len(fingers)} hinges, {len(soft)} soft")
 
     # --- keyframe + hold on a floor ---
     key = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_KEY, "home")

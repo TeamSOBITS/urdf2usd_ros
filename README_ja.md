@@ -294,6 +294,7 @@ $ python3 scripts/usd2mjcf.py --robot sobit_home [--usd FILE] [--urdf FILE] [--m
 - **読み込み前に除去するもの**（メモリ上のみ，USDは変更しません）: 型が `OmniLidar`，`IsaacImuSensor` のプリム，`*Graph` のプリム（ROS 2のOmniGraph），`http(s)://` や `omniverse:` のアセットを参照するプリム（RTX lidarのプロファイル．残すとコンポジションエラーになります）．カメラは残します（Newtonは無視します）．その他は `--keep-prim PATH` で残せます．
 - **内容:** ボディと関節はURDFのリンク名・関節名のまま（浮遊ベースの関節は `root`），位置ドライブごとに `general` の位置アクチュエータ（`kp`/`kv` はSI単位でUSDと同じ値），`stiffness: 0` の関節は速度アクチュエータ，URDFの `<mimic>` は `<equality><joint>`，`<compiler angle="radian">`，`home` キーフレーム（`qpos` は初期姿勢で浮遊ベースは記述されたルート位置，`ctrl` は位置目標）．
 - **グリッパーのパッド:** 設定の `pad_joints`（正規表現）が動かすリンクとその子のコライダーは，硬い接触（solref 0.004，`PAD_CONTACT`）とねじり摩擦（condim 4，0.02 m，`PAD_TORSION`）をもつ．USDでも同じ0.02 mをPhysXの最小ねじりパッチ半径として与える（`isaac_wrappers.apply_pad_torsion`，インスタンス化されたコライダーは解除）．これがないと2枚のパッドで挟んだ缶が把持軸まわりに回る．
+- **指のストッパー:** `pad_joints` に一致するヒンジ関節（スライドは除く）は URDF の可動範囲より 0.02 rad 内側で，硬いリミット（solreflimit 0.002，`FINGER_STOP_*`）で止まる．ros2_control のリミッター（`enforce_command_limits`）は関節が URDF の限界を越えて計測されるとコントローラーを無効にする．MuJoCo の柔らかいリミットは速い指の動きで限界を越えるが，PhysX は越えない．
 - **床:** 地面は出力しません．利用側で追加してください（単体テスト用に `--ground` で残せます）．出力時は地面ありでモデルを構築するため，Newtonが生成する衝突マスクは既定の床や物体（`contype=conaffinity=1`）とは接触し，ロボット自身とは接触しません（USDと同じく自己衝突なし）．地面なしで構築すると全ジオメトリが `contype=conaffinity=0` になります．
 - **見た目:** visualジオメトリはgroup 1で，USDでバインドされたマテリアルの `diffuseColor` から `rgba` を設定します（`GeomSubset` のバインドを含む）．コライダーはgroup 3（ビューアでは既定で非表示）．テクスチャは引き継ぎません．
 - **メッシュはインライン**（XML内の `vertex`/`face`）のため，ファイル単体で完結しますがサイズが大きくなります: SOBIT HOMEで約54 MB，SOBIT LIGHTで約27 MB．
