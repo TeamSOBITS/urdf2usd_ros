@@ -127,13 +127,6 @@ def test_limit_warnings():
     info["pend"]["effort"] = 10.0
     assert any(t.startswith("pend: gravity load up to 19.6") for t in limit_warnings(info, {})), limit_warnings(info, {})
 
-if __name__ == "__main__":
-    for name, fn in sorted(globals().items()):
-        if name.startswith("test_"):
-            fn()
-            print("ok", name)
-
-
 def test_joint_armature():
     """A joint's own `joints.<name>.armature` wins; else its servo entry's; else none."""
     cfg = {"actuators": {"hand_.*_joint": {"model": "XL330-M288", "armature": 0.001}},
@@ -141,3 +134,14 @@ def test_joint_armature():
     assert joint_armature("hand_a_joint", cfg) == 0.001
     assert joint_armature("hand_b_joint", cfg) == 0.01
     assert joint_armature("arm_joint", cfg) is None
+    # Without an own value: the model's rotor inertia x gear ratio^2, times the servos per joint; none for a model without
+    two = {"actuators": {"a_joint": {"model": "XM540-W270", "count": 2}, "p_joint": "PH54-200-S500"}}
+    assert abs(joint_armature("a_joint", two) - 2 * 6e-7 * 272.5 ** 2) < 1e-12
+    assert joint_armature("p_joint", two) is None
+
+
+if __name__ == "__main__":
+    for name, fn in sorted(globals().items()):
+        if name.startswith("test_"):
+            fn()
+            print("ok", name)

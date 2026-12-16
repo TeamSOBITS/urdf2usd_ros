@@ -522,12 +522,13 @@ def _joint_attrs(root, joints):
 
 def _servo_armature(root, actuators):
     """Armature from the config's `actuators:` entries on joints `mjcf.joints` left without one (as Isaac, joint_armature)."""
-    from .actuators import joint_actuators
+    from .actuators import joint_actuators, servo_armature
     names = [j.get("name") for j in root.iter("joint") if j.get("name") and j.get("armature") is None]
     n = 0
     for name, spec in joint_actuators(names, {"actuators": actuators or {}}).items():
-        if spec.get("armature") is not None:
-            next(j for j in root.iter("joint") if j.get("name") == name).set("armature", str(spec["armature"]))
+        a = servo_armature(spec)
+        if a is not None:
+            next(j for j in root.iter("joint") if j.get("name") == name).set("armature", f"{a:.6g}")
             n += 1
     return n
 

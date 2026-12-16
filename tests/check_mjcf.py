@@ -22,6 +22,10 @@ from pxr import Usd, UsdPhysics
 HOLD_S, HOLD_RAD, HOLD_M, GAIN_RTOL = 2.0, 0.02, 0.02, 0.01
 RESULTS = []
 
+WORLD_DT = 0.001  # [s] timestep of the exported worlds
+SERVO_WDT_MAX = 0.7
+
+
 def check(name, ok, detail=""):
     RESULTS.append((name, bool(ok), str(detail)))
 
@@ -169,6 +173,25 @@ def main():
                    and re.fullmatch(pad_rx, mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_JOINT, j) or "")]
         soft = [j for j in fingers if not np.isclose(m.jnt_solref[j][0], float(FINGER_STOP_SOLREF.split()[0]))]
         check("finger hinge stops stiff (FINGER_STOP_SOLREF)", not soft, f"{len(fingers)} hinges, {len(soft)} soft")
+
+    # Position servo w = sqrt(kp / M_ii) at home vs the worlds' 1 ms step: near w*dt 1 light distal links ring and shake
+    # grasped objects loose (SOBIT HOME without servo armature: 1.5); actuators.py servo armature keeps them low
+    d0 = mujoco.MjData(m)
+    k0 = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_KEY, "home")
+    if k0 >= 0:
+        mujoco.mj_resetDataKeyframe(m, d0, k0)
+    mujoco.mj_forward(m, d0)
+    M = np.zeros((m.nv, m.nv))
+    mujoco.mj_fullM(m, d0, M)
+    ring = []
+    for a in range(m.nu):
+        if m.actuator_trntype[a] != mujoco.mjtTrn.mjTRN_JOINT or m.actuator_biasprm[a][1] == 0:
+            continue
+        j = m.actuator_trnid[a][0]
+        wdt = np.sqrt(m.actuator_gainprm[a][0] / M[m.jnt_dofadr[j], m.jnt_dofadr[j]]) * WORLD_DT
+        if wdt > SERVO_WDT_MAX:
+            ring.append(f"{mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_JOINT, j)} {wdt:.2f}")
+    check(f"position servos w*dt <= {SERVO_WDT_MAX} at {WORLD_DT * 1e3:g} ms", not ring, ", ".join(ring[:6]) or f"{m.nu} actuators")
 
     # --- keyframe + hold on a floor ---
     key = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_KEY, "home")

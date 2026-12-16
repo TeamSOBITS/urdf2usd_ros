@@ -3,6 +3,8 @@
 family 'x': PID -> PWM (no inner loop); torque ~ stall * (PWM / pwm_max - speed / no_load_speed), PWM = p / 128 * error
 in pulses. family 'p': cascaded position -> velocity PI -> current, no steady sag and no published gain scaling, so
 its stiffness falls back to the inertia rule. stall_torque / no_load_speed: datasheet at the rated voltage (SI).
+armature = rotor_inertia * gear_ratio^2 * count; rotor_inertia is an estimate (coreless motors of that size, unpublished).
+Without it, servo gains on light distal links reached w*dt 1.5 in MuJoCo and shook grasped objects loose (SOBIT HOME).
 """
 import math
 import re
@@ -11,11 +13,14 @@ RPM = 2.0 * math.pi / 60.0
 
 MODELS = {
     # emanual.robotis.com/docs/en/dxl/x/xm540-w270/ (12 V)
-    "XM540-W270": dict(family="x", stall_torque=10.6, no_load_speed=30 * RPM, pulses=4096, pwm_max=885, p_gain=800),
+    "XM540-W270": dict(family="x", stall_torque=10.6, no_load_speed=30 * RPM, pulses=4096, pwm_max=885, p_gain=800,
+                       gear_ratio=272.5, rotor_inertia=6e-7),
     # emanual.robotis.com/docs/en/dxl/x/xm430-w350/ (12 V)
-    "XM430-W350": dict(family="x", stall_torque=4.1, no_load_speed=46 * RPM, pulses=4096, pwm_max=885, p_gain=800),
+    "XM430-W350": dict(family="x", stall_torque=4.1, no_load_speed=46 * RPM, pulses=4096, pwm_max=885, p_gain=800,
+                       gear_ratio=353.5, rotor_inertia=1e-7),
     # emanual.robotis.com/docs/en/dxl/x/xl330-m288/ (5 V)
-    "XL330-M288": dict(family="x", stall_torque=0.52, no_load_speed=103 * RPM, pulses=4096, pwm_max=885, p_gain=400),
+    "XL330-M288": dict(family="x", stall_torque=0.52, no_load_speed=103 * RPM, pulses=4096, pwm_max=885, p_gain=400,
+                       gear_ratio=288.35, rotor_inertia=1e-8),
     # emanual.robotis.com/docs/en/dxl/p/ph54-200-s500-r/ (24 V; continuous torque and speed)
     "PH54-200-S500": dict(family="p", stall_torque=44.7, no_load_speed=29 * RPM, pulses=1003846, pwm_max=2009,
                           p_gain=314),
@@ -36,13 +41,25 @@ def joint_actuators(joint_names, config_data):
     return out
 
 
+def servo_armature(spec):
+    """Armature (kg m^2) of an `actuators:` entry: its own `armature`, else the model's rotor_inertia * gear_ratio^2 times
+    count, else None (model without rotor data)."""
+    if spec.get("armature") is not None:
+        return spec["armature"]
+    m = MODELS[spec["model"]]
+    if m.get("rotor_inertia") is None or m.get("gear_ratio") is None:
+        return None
+    return m["rotor_inertia"] * m["gear_ratio"] ** 2 * spec.get("count", 1)
+
+
 def joint_armature(name, config_data):
     """Armature (reflected rotor inertia, kg m^2) of a joint: config `joints.<name>.armature`, else its `actuators:`
-    entry's `armature` (one value for every joint that servo drives), else None."""
+    entry's (servo_armature: the entry's own value, else from the model), else None."""
     own = ((config_data.get("joints") or {}).get(name) or {}).get("armature")
     if own is not None:
         return own
-    return joint_actuators([name], config_data).get(name, {}).get("armature")
+    spec = joint_actuators([name], config_data).get(name)
+    return servo_armature(spec) if spec else None
 
 
 def servo_gains(spec, effort, velocity):
