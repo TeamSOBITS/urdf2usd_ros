@@ -22,7 +22,7 @@ ROS 2対応のモバイルマニピュレータ用URDFを，物理駆動設定�
 - **モバイルベース対応:** フローティングベース（浮遊ベース）およびナビゲーション用の速度制御ホイールを自動設定．
 - **センサーの注入:** カメラ，LiDAR，IMUの設定をYAMLファイル経由で簡単に追加可能．
 - **名前空間（Namespace）対応:** マルチロボットシミュレーションのためのROS名前空間を完全サポート．
-- **Isaac Simランナー:** 変換に加え，ROS 2 bringup用にIsaac Simを動かすホスト側のパッケージでもあります（`scripts/isaac_sim.sh`，[Isaac Simランナー](#isaac-simランナーros-2-bringup)を参照）．ROS 2コンテナではなくホストのIsaac SimのPythonで動き，エクスポータと同じ`utils/`（ros2_control設定，同梱ROS，ワールド読み込み）を使うため，エクスポートしたUSDと実行中のシミュレーションが一致します．sobits_sim_worldsの`sim_minimal`（`simulator:=isaac`）がROS 2サービス経由で操作します．
+- **Isaac Simランナー:** 変換に加え，ROS 2 bringup用にIsaac Simを動かすホスト側のパッケージでもあります（`scripts/isaac_sim.sh`，[Isaac Simランナー](#isaac-simランナーros-2-bringup)を参照）．ROS 2コンテナではなくホストのIsaac SimのPythonで動き，エクスポータと同じ`utils/`（ros2_control設定，同梱ROS，ワールド読み込み）を使うため，エクスポートしたUSDと実行中のシミュレーションが一致します．各ロボットのbringupの`sim_minimal.launch.py simulator:=isaac`（sobits_sim_worlds上に構築）がROS 2サービス経由で操作します．
 
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 
@@ -141,7 +141,7 @@ ROS 2対応のモバイルマニピュレータ用URDFを，物理駆動設定�
 
 ### ロボットディスクリプタ
 
-YAMLに`robot_descriptor: <robot_id>`を書くと，ロボット固有の情報を共有の`<robot_id>.robot.yaml`（[sobits_robot_descriptor](../sobits_robot_descriptor)）から取得します：`ros2.namespace`，`ros2.topic_joint_states`，`ros2.controllers`，`files_path.urdf`（プレースホルダーのときのみ`<description share>/<urdf.urdf>`），および各`sensors.<name>`の`type`，`parent_link`，`frame_id`（オプティカルフレーム），`image_width/height`，`update_rate`，`rgb`/`depth`/`pcl`とLiDAR/IMUのトピック（LiDARの`points_topic`はRTXグラフにPointCloud2の配信を追加），カメラのストリームごとの`frame_id`と`info_topic`（camera_info），カラーストリームの`compressed`/`compressed_topic`（IsaacのGPUエンコーダによるh264の`sensor_msgs/CompressedImage`．hevcは`rgb.compressed_codec: hevc`．深度の圧縮はありません）です．YAMLに明示した値が常に優先されます．`sensors`はディスクリプタのcamera/lidar/imu名をキーとし，Isaac専用のパラメータ（アパーチャ，クリッピング，回転，LiDARプロファイル，IMUフラグ）のみを記述します．未知の名前はディスクリプタのセンサー一覧を表示して中断し，`requires`で除外されたセンサー（例：`--xacro-arg head_cam_type=realsense`のOrbbec IMU）は通知を出して除外されます．キーのない設定は従来どおり動作します．
+YAMLに`robot_descriptor: <robot_id>`を書くと，ロボット固有の情報を共有の`<robot_id>.robot.yaml`（[sobits_robot_descriptor](https://github.com/TeamSOBITS/sobits_robot_descriptor)）から取得します：`ros2.namespace`，`ros2.topic_joint_states`，`ros2.controllers`，`files_path.urdf`（プレースホルダーのときのみ`<description share>/<urdf.urdf>`），および各`sensors.<name>`の`type`，`parent_link`，`frame_id`（オプティカルフレーム），`image_width/height`，`update_rate`，`rgb`/`depth`/`pcl`とLiDAR/IMUのトピック（LiDARの`points_topic`はRTXグラフにPointCloud2の配信を追加），カメラのストリームごとの`frame_id`と`info_topic`（camera_info），カラーストリームの`compressed`/`compressed_topic`（IsaacのGPUエンコーダによるh264の`sensor_msgs/CompressedImage`．hevcは`rgb.compressed_codec: hevc`．深度の圧縮はありません）です．YAMLに明示した値が常に優先されます．`sensors`はディスクリプタのcamera/lidar/imu名をキーとし，Isaac専用のパラメータ（アパーチャ，クリッピング，回転，LiDARプロファイル，IMUフラグ）のみを記述します．未知の名前はディスクリプタのセンサー一覧を表示して中断し，`requires`で除外されたセンサー（例：`--xacro-arg head_cam_type=realsense`のOrbbec IMU）は通知を出して除外されます．キーのない設定は従来どおり動作します．
 
 ロボットのUSDには`PhysicsScene`も`/clock`パブリッシャーも含まれません．どちらも環境側の役割です（`utils/isaac_world.py`の`ensure_root_physics_scene`，`add_clock_graph`）．Isaac 6.1では，唯一のシーンが参照レイヤー由来だとシミュレーション時間が物理ステップごとに2ステップ進むため，ワールドを組むときはシーンをルートレイヤーに置いてください．`ros2.reset_sim_time_on_stop`（既定false，単調な時間）は，すべてのシミュレーション時間ノードとカメラ/LiDARヘルパーの`resetOnStop`を設定します．
 
@@ -155,7 +155,7 @@ YAMLに`robot_descriptor: <robot_id>`を書くと，ロボット固有の情報�
 ```sh
 $ SOBITS_ROBOT_DESCRIPTOR_PATH=/path/to/sobit_home_description/config python3 scripts/urdf2usd_ros.py --robot sobit_home
 ```
-`config/sobit_home.yaml`が基準です．SOBIT HOMEは`tests/convert_and_check.py`の32項目（ヘッドカメラ，両ハンドカメラ，前後LiDARと各点群，ros2_controlの設定とグラフ）を32/32でパスします．2つのスキャンは実機と同じくROS側（`sobit_home_bringup`の`merge_2_scan.launch.py`）が`lidar_scan`に統合し，Orbbec IMUはドライバが配信しないためエクスポートしません． `config/sobit_light.yaml`はSOBIT LIGHT用の同形式の設定です（Kachaka差動駆動ベースはros2_controlの`wheel_controller`，[ros2_control](#ros2_control)参照，URDFは`enable_gz:=True`で生成し`file://`メッシュパスを`package://`に置換）．
+`config/sobit_home.yaml`が基準です．SOBIT HOMEは`tests/convert_and_check.py`の32項目（ヘッドカメラ，両ハンドカメラ，前後LiDARと各点群，ros2_controlの設定とグラフ）を32/32でパスします．2つのスキャンは実機と同じくROS側（`sobit_home_bringup`の`merge_2_scan.launch.py`）が`lidar_scan`に統合し，Orbbec IMUはドライバが配信しないためエクスポートしません． `config/sobit_light.yaml`はSOBIT LIGHT用の同形式の設定です（Kachaka差動駆動ベースはros2_controlの`wheel_controller`，[ros2_control](#ros2_control)参照，URDFはディスクリプタのxacro引数`simulator:=gz`で生成し`file://`メッシュパスを`package://`に置換）．
 
 ### ros2_control
 
@@ -205,7 +205,7 @@ URDFのリンクごとの `<gazebo reference="LINK"><mu1>..</mu1><mu2>..</mu2></
 
 ### 交換可能なエンドエフェクタ
 
-ロボットの設定に `end_effectors:`（マウント、既定値、タイプごとの変換設定・xacro引数・マウントに付けるロボット側のxacro引数）がある場合、ロボットはエンドエフェクタなしで、各エンドエフェクタは単体でマウントの側ごとに一度、それ自身の設定とディスクリプタで変換します（例: `config/en02_op.yaml`、`en02_op_description/config/en02_op.robot.yaml`、`--xacro-arg side=left`）。`scripts/export_end_effectors.py --robot sobit_home --container <ROSコンテナ>` はxacroを展開し（`--container` でxacroをそこで実行、メッシュパスは `package://`）、それぞれを `--mjcf` 付きで変換し、各タイプの各マウントでのフランジを `<robot>.manifest.json` に書きます（そのタイプをそのマウントに付けたロボットxacroで、エンドエフェクタのルートリンクからエンドエフェクタなしのロボットのリンクまでの固定ジョイント）。出力は `output/<robot>.usd|.xml` と `output/end_effectors/<type>_<side>/` です。変換ごとに `<asset>.manifest.json`（リンク、アーティキュレーションルート、ROSグラフノード、コントローラYAML）も書くので、合成にpxrは要りません。sobits_sim_worlds の `import_robot_assets.py` が両方をエクスポートにコピーし、その `end_effectors.py` が起動時に選ばれたエンドエフェクタを取り付けます（Isaac: 両方を参照し固定ジョイントでつなぐレイヤとマージしたコントローラYAML、MuJoCo: フランジのボディの下にエンドエフェクタのボディ）。このようなロボットはservoモード（上記）にしてください。エンドエフェクタなしで変換したロボットのautoゲインはエンドエフェクタなしの大きさになります。
+ロボットの設定に `end_effectors:`（マウント，既定値，タイプごとの変換設定・xacro引数・マウントに付けるロボット側のxacro引数）がある場合，ロボットはエンドエフェクタなしで，各エンドエフェクタは単体でマウントの側ごとに一度，それ自身の設定とディスクリプタで変換します（例: `config/en02_op.yaml`，`en02_op_description/config/en02_op.robot.yaml`，`--xacro-arg side=left`）．`scripts/export_end_effectors.py --robot sobit_home --container <ROSコンテナ>` はxacroを展開し（`--container` でxacroをそこで実行，メッシュパスは `package://`），それぞれを `--mjcf` 付きで変換し，各タイプの各マウントでのフランジを `<robot>.manifest.json` に書きます（そのタイプをそのマウントに付けたロボットxacroで，エンドエフェクタのルートリンクからエンドエフェクタなしのロボットのリンクまでの固定ジョイント）．出力は `output/<robot>.usd|.xml` と `output/end_effectors/<type>_<side>/` です．変換ごとに `<asset>.manifest.json`（リンク，アーティキュレーションルート，ROSグラフノード，コントローラYAML）も書くので，合成にpxrは要りません．sobits_sim_worlds の `import_robot_assets.py` が両方をエクスポートにコピーし，その `end_effectors.py` が起動時に選ばれたエンドエフェクタを取り付けます（Isaac: 両方を参照し固定ジョイントでつなぐレイヤとマージしたコントローラYAML，MuJoCo: フランジのボディの下にエンドエフェクタのボディ）．このようなロボットはservoモード（上記）にしてください．エンドエフェクタなしで変換したロボットのautoゲインはエンドエフェクタなしの大きさになります．
 
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 
@@ -252,6 +252,10 @@ PhysXは既定でCPUで動く（MBPブロードフェーズ）．ロボット1�
 円柱コライダーは凸メッシュとして扱う（`/physics/collisionApproximateCylinders=true`，`--kit-arg`で上書き可）．PhysXのカスタム形状のままだと，YUBIの凸包の指が缶をすり抜けた．
 生成したロボットごとに`controllerConfig`を絶対パスに解決する（ノードはROSに`--params-file`として渡し，相対パスは作業ディレクトリ基準になるため）．変換器はロボットUSDからの相対パスを書き込み，他のマシンで焼き込まれた絶対パスはUSDの隣の`<robot>_ros2_control.yaml`にフォールバックする．
 
+生成されたエンティティには`mujoco_sim_server`と同じものが与えられるため，ロボットのlaunchはどちらのシミュレータでも同じになる（`utils/entity_drive.py`）．
+`entity_namespace`はエンティティのROSノード（カメラ）の名前空間になる．`ROS2_Control`グラフが無効（`graphs_off`）のアーティキュレーションは，`SimEntitySystem`（`server:=/isaac_sim`）向けに`/isaac_sim/<entity>/joint_states|joint_commands`で関節状態と指令をやり取りする．生成前に`/isaac_sim`に設定した`pose_drives.<entity>.<key>`は，そのルートに姿勢ドライブ（物理ステップごとに，質量で正規化しクランプしたPDレンチ＋重力補償．キネマティックボディは目標位置に置く）と`/tf`の`world -> <root>`を与える．駆動中のルートが発散した（PhysXの破綻）場合は，警告を出して0.25秒前の位置に静止状態で戻す．
+フローティングリグ`<hand>_floating`（`<hand>_description`の`sim_minimal.launch.py simulator:=isaac`，例：`en02_op_floating`）がこれらを使う．そのヘッドカメラはIsaacのPythonで一度`scripts/export_camera.py --out <export>/usd/sensors/head_camera/head_camera.usda`を実行して作成する．
+
 #### 性能メモ
 
 `rcw2026_arena`＋SOBIT HOME，全センサ，ヘッドレス，RTX 3080 Ti，20コアで計測（ステップ1/60 sでの`/clock` Hz，60が実時間）．
@@ -293,9 +297,14 @@ $ python3 scripts/usd2mjcf.py --robot sobit_home [--usd FILE] [--urdf FILE] [--m
 既定の出力先はUSDのパスの拡張子を `.xml` にしたものです．`files_path.usd` と初期姿勢（URDFの `ros2_control` + YAMLの `initial_pose`）は変換と同じYAMLから取得します．Python API: `utils.mjcf_export.export_mjcf(usd_path, mjcf_path, initial_pose=None, ground=False, keep_prims=None)` はボディ・関節・アクチュエータ・メッシュ・等式拘束の数を返します．NewtonのUSDスキーマを先に登録する必要があるため，USDステージを開く前に `utils.mjcf_export` をimportしてください（順序が逆だとmimic関節が失われるため，出力はエラーで停止します）．
 
 - **読み込み前に除去するもの**（メモリ上のみ，USDは変更しません）: 型が `OmniLidar`，`IsaacImuSensor` のプリム，`*Graph` のプリム（ROS 2のOmniGraph），`http(s)://` や `omniverse:` のアセットを参照するプリム（RTX lidarのプロファイル．残すとコンポジションエラーになります）．カメラは残します（Newtonは無視します）．その他は `--keep-prim PATH` で残せます．
-- **内容:** ボディと関節はURDFのリンク名・関節名のまま（浮遊ベースの関節は `root`），位置ドライブごとに `general` の位置アクチュエータ（`kp`/`kv` はSI単位でUSDと同じ値），`stiffness: 0` の関節は速度アクチュエータ，URDFの `<mimic>` は `<equality><joint>`，`<compiler angle="radian">`，`home` キーフレーム（`qpos` は初期姿勢で浮遊ベースは記述されたルート位置，`ctrl` は位置目標）．
+- **内容:** ボディと関節はURDFのリンク名・関節名のまま（浮遊ベースの関節は `root`），位置ドライブごとに `<position>` アクチュエータ（`kp`/`kv` はSI単位でUSDと同じ値），`stiffness: 0` の関節ごとに `<velocity>` アクチュエータ（`kv`．`mujoco_ros2_control` は `general` をeffort専用として読むため），URDFの `<mimic>` は solref 0.004 の `<equality><joint>`（PhysXと同じく剛．従動関節にはアクチュエータを付けません．自身の目標を保持するサーボは結合と競合するため），`<compiler angle="radian">`，`home` キーフレーム（`qpos` は初期姿勢で浮遊ベースは記述されたルート位置，`ctrl` は位置目標）．
 - **グリッパーのパッド:** 設定の `pad_joints`（正規表現）が動かすリンクとその子のコライダーは，硬い接触（solref 0.004，`PAD_CONTACT`）とねじり摩擦（condim 4，0.02 m，`PAD_TORSION`）をもつ．USDでも同じ0.02 mをPhysXの最小ねじりパッチ半径として与える（`isaac_wrappers.apply_pad_torsion`，インスタンス化されたコライダーは解除）．これがないと2枚のパッドで挟んだ缶が把持軸まわりに回る．
 - **指のストッパー:** `pad_joints` に一致するヒンジ関節（スライドは除く）は URDF の可動範囲より 0.02 rad 内側で，硬いリミット（solreflimit 0.002，`FINGER_STOP_*`）で止まる．ros2_control のリミッター（`enforce_command_limits`）は関節が URDF の限界を越えて計測されるとコントローラーを無効にする．MuJoCo の柔らかいリミットは速い指の動きで限界を越えるが，PhysX は越えない．
+- **カメラ:** ディスクリプタのカメラごとに，その名前の `<camera>` をオプティカルフレームのボディ（なければ最も近い剛体の祖先に，USDから求めた相対姿勢で）に置き，X軸まわりに180度回転させます（MuJoCoは+Yを上として-Z方向を向くため）．`fovy` = 2 atan(`vertical_aperture` / 2 `focal_length`)，`resolution` はディスクリプタの画像サイズです．
+- **LiDAR:** ディスクリプタのLiDARごとに，レーザーフレーム（原点と姿勢．そのボディまたは最も近い剛体の祖先上）にその名前のsiteを作り，上流の `mujoco.plugin.lidar` 拡張（[mujoco_3d_lidar](https://github.com/ros-controls/mujoco_3d_lidar)，`ros-jazzy-mujoco-3d-lidar`）のインスタンスを `<extension>` に，そのsite上の `<sensor><plugin objtype="site">` と `<custom><numeric name="<lidar>_scan" data="angle_min angle_max angle_increment range_min range_max">` を出力します．`sensors.<lidar>.mujoco: {angle_min, angle_max, angle_increment, range_min, range_max, update_rate, rangefinders}` で既定値（±2.25 rad，0.25度，0.02〜30 m，10 Hz）を上書きできます．プラグインの光線数は N = round(span / angle_increment) + 1（既定値で1032）です．`rangefinders: true` にすると，代わりに従来の `<lidar>-<i>` siteの扇と `RangefinderLidarPlugin` 用の `<rangefinder>` センサーを出力します（物理ステップごとに1光線あたり約10 us）．プラグインライブラリのない素の `mujoco` ではファイルを読み込めないため，`tests/check_mjcf.py` はプラグイン要素を除去します（`utils.mjcf_export.strip_plugins`）．
+- **MuJoCo専用の設定:** `mjcf.option: {<属性>: <値>}` で `<option>` の属性を，`mjcf.joints: {<関節>: {<属性>: <値>}}` で指定した関節の属性を設定します．USDは変わりません．SOBIT LIGHTは楕円錐で `impratio` 10 を使います（ないと把持した缶が手から少しずつ抜けます）．SOBIT LIGHTの駆動輪には `armature` 0.01 kg m^2（ギアードモータのロータ慣性）を与えています．ないと発進のたびに車輪サーボの反トルクで車体が持ち上がりました．
+- **摩擦のないコライダー:** MuJoCoは接触に2つのジオメトリのうち大きい方の摩擦を使うため，`mu1` 0 のリンク（駆動輪の隣で床に接するSOBIT LIGHTのキャスター球）は床の摩擦で固定され，車輪が空転してしまいます．そのようなコライダーには `priority="1"` と `condim="1"` を設定し，USDの `min` 結合モードと同じく接触を摩擦なしにします．
+- **LiDARの自己検出:** プラグインはsiteの原点から光線を飛ばし，どのボディも除外しません．そのため，LiDARに剛体結合されたジオメトリのうち，原点を囲むもの（原点からの光線が26方向（軸・辺・対角）すべてで当たるもの）や `range_min` 以内にあるもの（ハウジングのメッシュやカバーのコライダー）は `rgba` のアルファを0にし，光線から無視されるようにします．コライダーは衝突したままですが，描画されるもの（"hidden for the lidar" として表示）はカメラ画像からも消えます．スキャナ周りの開いた構造（SOBIT LIGHTのフレームの脚）は実機のセンサーと同じく表示されたままスキャンに映ります．上流に光線の開始オフセットのオプションがあれば不要になります．
 - **床:** 地面は出力しません．利用側で追加してください（単体テスト用に `--ground` で残せます）．出力時は地面ありでモデルを構築するため，Newtonが生成する衝突マスクは既定の床や物体（`contype=conaffinity=1`）とは接触し，ロボット自身とは接触しません（USDと同じく自己衝突なし）．地面なしで構築すると全ジオメトリが `contype=conaffinity=0` になります．
 - **見た目:** visualジオメトリはgroup 1で，USDでバインドされたマテリアルの `diffuseColor` から `rgba` を設定します（`GeomSubset` のバインドを含む）．コライダーはgroup 3（ビューアでは既定で非表示）．テクスチャは引き継ぎません．
 - **メッシュはインライン**（XML内の `vertex`/`face`）のため，ファイル単体で完結しますがサイズが大きくなります: SOBIT HOMEで約54 MB，SOBIT LIGHTで約27 MB．
@@ -305,7 +314,7 @@ $ python3 scripts/usd2mjcf.py --robot sobit_home [--usd FILE] [--urdf FILE] [--m
 ```sh
 $ python3 tests/check_mjcf.py --robot sobit_home [--usd FILE] [--mjcf FILE]
 ```
-USDの関節とドライブに対する `nq`/`nv`/`nu` の数，`utils.drive_gains` に対するアクチュエータゲイン（SI，1%以内），URDFに対するmimic等式拘束，`home` キーフレームが初期姿勢と一致すること，床の上で `home` から2秒間の保持（床がなければ追加．全関節0.02 rad以内，ベース0.02 m以内），visualジオメトリの `rgba` とコライダーのgroup 3を確認します．SOBIT HOMEとSOBIT LIGHTは12/12でパスします．
+USDの関節とドライブに対する `nq`/`nv`/`nu` の数と関節名，`utils.drive_gains` に対するアクチュエータゲイン（SI，1%以内）とURDFのeffortに対する力の範囲，URDFに対するmimic等式拘束（硬さと，従動関節にアクチュエータがないこと），`pad_joints` の接触と指のストッパー（設定に `pad_joints` がある場合），位置サーボの ω·dt ≤ 0.7（1 ms），`home` キーフレームが初期姿勢と一致すること，床の上で `home` から2秒間の保持（床がなければ追加．全関節0.02 rad以内，ベース0.02 m以内），visualジオメトリの `rgba` とコライダーのgroup 3を確認します．`passed/total` を表示し，失敗があれば非ゼロで終了します．
 
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 
@@ -376,7 +385,7 @@ RTX 3080 Ti（PhysXはGPU），各1環境で4実行に約100秒かかります�
 - [x] ROS 2 Bridgeの自動統合
 - [x] Isaac Sim 6.0 / 6.1への対応
 
-現時点のバッグや新規機能の依頼を確認するために[Issueページ][issues-url] をご覧ください．
+現時点のバグや新規機能の依頼を確認するために[Issueページ][issues-url] をご覧ください．
 
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 
