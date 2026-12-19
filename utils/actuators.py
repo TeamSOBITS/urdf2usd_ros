@@ -15,6 +15,9 @@ MODELS = {
     # emanual.robotis.com/docs/en/dxl/x/xm540-w270/ (12 V)
     "XM540-W270": dict(family="x", stall_torque=10.6, no_load_speed=30 * RPM, pulses=4096, pwm_max=885, p_gain=800,
                        gear_ratio=272.5, rotor_inertia=6e-7),
+    # emanual.robotis.com/docs/en/dxl/x/xm540-w150/ (12 V); same motor as the W270, so the same rotor estimate
+    "XM540-W150": dict(family="x", stall_torque=7.3, no_load_speed=53 * RPM, pulses=4096, pwm_max=885, p_gain=800,
+                       gear_ratio=152.3, rotor_inertia=6e-7),
     # emanual.robotis.com/docs/en/dxl/x/xm430-w350/ (12 V)
     "XM430-W350": dict(family="x", stall_torque=4.1, no_load_speed=46 * RPM, pulses=4096, pwm_max=885, p_gain=800,
                        gear_ratio=353.5, rotor_inertia=1e-7),

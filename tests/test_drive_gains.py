@@ -145,3 +145,14 @@ if __name__ == "__main__":
         if name.startswith("test_"):
             fn()
             print("ok", name)
+
+def test_sobit_light_dual_shoulder_armature():
+    """SOBIT LIGHT's shoulder pitch is two XM540-W150 in parallel: twice the elbow's armature and datasheet torque."""
+    import yaml
+    cfg = yaml.safe_load(open(os.path.join(os.path.dirname(__file__), "..", "config", "sobit_light.yaml")))
+    one = 6e-7 * 152.3 ** 2
+    assert abs(joint_armature("arm_elbow_pitch_joint", cfg) - one) < 1e-12
+    assert abs(joint_armature("arm_shoulder_pitch_joint", cfg) - 2 * one) < 1e-12
+    assert joint_armature("hand_joint", cfg) is None
+    v = MODELS["XM540-W150"]["no_load_speed"]
+    assert datasheet_mismatch({"model": "XM540-W150", "count": 2}, 14.6, v) is None

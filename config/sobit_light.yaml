@@ -21,6 +21,15 @@ default_drive:
   max_sag_m: 0.002
   velocity_damping: 10.0
 
+# Servo models (utils/actuators.py): servo armature (reflected rotor inertia) in USD and MJCF, datasheet check of the
+# URDF limits. Shoulder pitch = two XM540-W150 in parallel (ID3 + drive-mode slave ID2): twice the torque and armature.
+# hand_joint (XM430-W350 through a rack) keeps its own drive: no rotary armature for a prismatic joint.
+actuators:
+  arm_shoulder_pitch_joint: {model: XM540-W150, count: 2}
+  arm_(elbow_pitch|forearm_roll)_joint: XM540-W150
+  arm_(shoulder_roll|wrist_pitch|wrist_roll)_joint: XM430-W350
+  head_(yaw|pitch)_joint: XM430-W350
+
 joints:
   # Kachaka wheel velocity joints: stiffness 0.0 = velocity control
   base_l_drive_wheel_joint:
