@@ -383,6 +383,8 @@ def run(app, args):
         return stage
 
     def drain():
+        if ctx.get_stage() is None:  # mid /load_world: keep the opened flag and paths for the next frame
+            return
         if state["opened"]:
             handle_opened()
         if not state["paths"]:
