@@ -125,8 +125,15 @@ def main():
         cmd += ["--descriptor", args.descriptor] if args.descriptor else []
         cmd += [x for a in args.xacro_arg for x in ("--xacro-arg", a)]
         cmd += ["--mjcf", args.mjcf] if args.mjcf else []
-        if subprocess.run(cmd, env=LAUNCH_ENV).returncode != 0:
-            print("FAILURE: MJCF export failed")
+        # Newton's parse_usd sometimes corrupts the heap (SIGSEGV / SIGABRT, ~1 in 3 for YUBI): retry on a signal
+        rc = subprocess.run(cmd, env=LAUNCH_ENV).returncode
+        for attempt in (1, 2):
+            if rc >= 0:
+                break
+            print(f"  ! MJCF export died with signal {-rc}, retry {attempt}/2")
+            rc = subprocess.run(cmd, env=LAUNCH_ENV).returncode
+        if rc != 0:
+            print(f"FAILURE: MJCF export failed (exit {rc})")
             simulation_app.close()
             sys.exit(1)
 
