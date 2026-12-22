@@ -207,6 +207,8 @@ URDFのリンクごとの `<gazebo reference="LINK"><mu1>..</mu1><mu2>..</mu2></
 
 ロボットの設定に `end_effectors:`（マウント，既定値，タイプごとの変換設定・xacro引数・マウントに付けるロボット側のxacro引数）がある場合，ロボットはエンドエフェクタなしで，各エンドエフェクタは単体でマウントの側ごとに一度，それ自身の設定とディスクリプタで変換します（例: `config/en02_op.yaml`，`en02_op_description/config/en02_op.robot.yaml`，`--xacro-arg side=left`）．`scripts/export_end_effectors.py --robot sobit_home --container <ROSコンテナ>` はxacroを展開し（`--container` でxacroをそこで実行，メッシュパスは `package://`），それぞれを `--mjcf` 付きで変換し，各タイプの各マウントでのフランジを `<robot>.manifest.json` に書きます（そのタイプをそのマウントに付けたロボットxacroで，エンドエフェクタのルートリンクからエンドエフェクタなしのロボットのリンクまでの固定ジョイント）．出力は `output/<robot>.usd|.xml` と `output/end_effectors/<type>_<side>/` です．変換ごとに `<asset>.manifest.json`（リンク，アーティキュレーションルート，ROSグラフノード，コントローラYAML）も書くので，合成にpxrは要りません．sobits_sim_worlds の `import_robot_assets.py` が両方をエクスポートにコピーし，その `end_effectors.py` が起動時に選ばれたエンドエフェクタを取り付けます（Isaac: 両方を参照し固定ジョイントでつなぐレイヤとマージしたコントローラYAML，MuJoCo: フランジのボディの下にエンドエフェクタのボディ）．このようなロボットはservoモード（上記）にしてください．エンドエフェクタなしで変換したロボットのautoゲインはエンドエフェクタなしの大きさになります．
 
+`sensor_mounts:` は交換できるセンサに同じことをします（SOBIT HOME: `head_camera: {type_arg: head_cam_type, types: [orbbec, realsense], config: "sobit_home_head_camera_{type}"}`）．ロボットは `type_arg` をnoneにして変換し，各タイプは単体でそれ自身の設定とディスクリプタ（`config/sobit_home_head_camera_<type>.yaml` にそのカメラのIsaacのアパーチャ，`sobit_home_description/config/sobit_home_head_camera.robot.yaml` にストリーム）で `output/end_effectors/<type>_<mount>/` に変換し，フランジはモジュールの最初の質量のあるボディまでです．可動ジョイントのないモジュールはXform（またはボディ1つ）として読み込まれ，NewtonはジョイントのないモデルからMJCFを作れないので，MJCFはそれを付けて変換したロボット（`with_robot/`）から切り出します（そのロボットがフランジのリンクの下に持ち，センサなしのロボットにないボディとそのメッシュ）．
+
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 
 

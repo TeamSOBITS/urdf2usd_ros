@@ -5,7 +5,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from export_end_effectors import flange, root_link  # noqa: E402
+from export_end_effectors import flange, module_mjcf, root_link  # noqa: E402
 from utils.end_effectors import ee_spec, mount_args, side_of  # noqa: E402
 
 EE = """<robot name="hand"><link name="world"/><link name="hand_left_mount_link"/>
@@ -31,6 +31,37 @@ def test_root_link():
     except SystemExit:
         return
     raise AssertionError("an offset root body must be refused")
+
+
+CAM = """<robot name="cam"><link name="world"/><link name="cam_base"/><link name="cam_body"><inertial><mass value="0.04"/></inertial></link>
+<joint name="b" type="fixed"><parent link="world"/><child link="cam_base"/><origin xyz="0.04 0 0.07"/></joint>
+<joint name="c" type="fixed"><parent link="cam_base"/><child link="cam_body"/><origin xyz="0.01 0 -0.01"/></joint></robot>"""
+
+
+def test_root_link_body():
+    """Sensors: the first body with mass, below a massless base link at an offset."""
+    assert root_link(CAM, {"cam_base", "cam_body"}, body=True) == "cam_body"
+    pose = flange(CAM, {"world"}, "cam_body")
+    assert pose["parent"] == "world" and abs(pose["xyz"][0] - 0.05) < 1e-12 and abs(pose["xyz"][2] - 0.06) < 1e-12
+
+
+def test_module_mjcf():
+    import pathlib
+    import tempfile
+    tmp_path = pathlib.Path(tempfile.mkdtemp())
+    bare = tmp_path / "bare.xml"
+    bare.write_text('<mujoco><worldbody><body name="tilt"/></worldbody></mujoco>')
+    with_xml = tmp_path / "with.xml"
+    with_xml.write_text('<mujoco><compiler angle="radian"/><asset><mesh name="m" vertex="0 0 0 1 0 0 0 1 0"/>'
+                        '<mesh name="other" vertex="0 0 0 1 0 0 0 1 0"/></asset><worldbody><body name="tilt">'
+                        '<body name="cam_body" pos="0.05 0 0.06"><geom type="mesh" mesh="m"/><camera name="c"/></body>'
+                        '</body></worldbody></mujoco>')
+    out = tmp_path / "cam.xml"
+    module_mjcf(str(with_xml), str(bare), "tilt", "cam_body", str(out))
+    import xml.etree.ElementTree as ET
+    r = ET.parse(out).getroot()
+    assert [m.get("name") for m in r.find("asset")] == ["m"]
+    assert [b.get("name") for b in r.find("worldbody")] == ["cam_body"] and r.find(".//camera") is not None
 
 
 def test_flange_over_adapter():

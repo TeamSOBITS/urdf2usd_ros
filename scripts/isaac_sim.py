@@ -217,8 +217,10 @@ def graphs_off(prim, patterns):
     from pxr import Usd
     for pat in [x.strip() for x in patterns.split(",") if x.strip()]:
         target = prim.GetStage().GetPrimAtPath(prim.GetPath().AppendPath(pat))
-        if not target and "/" not in pat:  # a bare name: also below the root (end effectors composed onto a link)
-            target = next((p for p in Usd.PrimRange(prim) if p.GetName() == pat), None)
+        if not target:  # its first name also below the root (end effectors and sensors composed onto a link)
+            head, _, rest = pat.partition("/")
+            hit = next((p for p in Usd.PrimRange(prim) if p.GetName() == head), None)
+            target = hit.GetStage().GetPrimAtPath(hit.GetPath().AppendPath(rest)) if hit and rest else hit
         if not target:
             print(f"warning: no {pat} under {prim.GetPath()}", flush=True)
         elif target.GetTypeName() == "OmniGraphNode":

@@ -1,0 +1,32 @@
+# SOBIT HOME head camera alone, head_cam_type orbbec (export_end_effectors.py sensor_mounts of sobit_home.yaml): exported
+# once and attached at head_tilt_link at launch. Frames and topics from sobit_home_description's sobit_home_head_camera.
+robot_descriptor: sobit_home_head_camera
+
+files_path:
+  urdf: /ABSOLUTE/PATH/TO/INPUT/URDF/FILE/sobit_home_head_camera.urdf
+  usd: /ABSOLUTE/PATH/TO/OUTPUT/USD/FILE/sobit_home_head_camera_orbbec.usd
+
+ros_package_paths:
+  sobit_home_description: /ABSOLUTE/PATH/TO/sobit_home_description
+  orbbec_description: /ABSOLUTE/PATH/TO/orbbec_description
+
+ros2:
+  enabled: true
+  domain_id: 0
+  use_domain_id_env: true
+  publish_tf: false
+  publish_joint_states: false
+  control: {enabled: false}
+  mobile_base: {enabled: false}
+
+# Isaac-only (frames/topics/size/rate from the descriptor); depth 32FC1 m on the float topic (bringup: mm).
+# Gemini 336L HFOV 82.07 deg: the driver's 640x480 colour camera_info, fx 367.67; 4:3 apertures, f = 20.955 / (2 tan(HFOV / 2))
+sensors:
+  head_camera:
+    depth: {topic: head_camera/depth/image_float}
+    horizontal_aperture: 20.955
+    vertical_aperture: 15.71625
+    focal_length: 12.0381
+    clipping_range: [0.01, 20.0]
+    rotation: [180, 0, 0]
+    visible: false

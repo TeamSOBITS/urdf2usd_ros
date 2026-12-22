@@ -1,0 +1,32 @@
+# SOBIT HOME head camera alone, head_cam_type realsense (export_end_effectors.py sensor_mounts of sobit_home.yaml): exported
+# once and attached at head_tilt_link at launch. Frames and topics from sobit_home_description's sobit_home_head_camera.
+robot_descriptor: sobit_home_head_camera
+
+files_path:
+  urdf: /ABSOLUTE/PATH/TO/INPUT/URDF/FILE/sobit_home_head_camera.urdf
+  usd: /ABSOLUTE/PATH/TO/OUTPUT/USD/FILE/sobit_home_head_camera_realsense.usd
+
+ros_package_paths:
+  sobit_home_description: /ABSOLUTE/PATH/TO/sobit_home_description
+  realsense2_description: /ABSOLUTE/PATH/TO/realsense2_description
+
+ros2:
+  enabled: true
+  domain_id: 0
+  use_domain_id_env: true
+  publish_tf: false
+  publish_joint_states: false
+  control: {enabled: false}
+  mobile_base: {enabled: false}
+
+# Isaac-only (frames/topics/size/rate from the descriptor); depth 32FC1 m on the float topic (bringup: mm).
+# D415 HFOV 69.4 deg: datasheet colour FOV, not yet measured at 640x480; 4:3 apertures, f = 20.955 / (2 tan(HFOV / 2))
+sensors:
+  head_camera:
+    depth: {topic: head_camera/depth/image_float}
+    horizontal_aperture: 20.955
+    vertical_aperture: 15.71625
+    focal_length: 15.1308
+    clipping_range: [0.01, 20.0]
+    rotation: [180, 0, 0]
+    visible: false

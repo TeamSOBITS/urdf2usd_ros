@@ -32,3 +32,11 @@ def ee_spec(types, name):
     """(converter config of the end effector alone, its xacro args besides `side`)."""
     t = types[name] or {}
     return t.get("config", name), {k: str(v) for k, v in (t.get("args") or {}).items()}
+
+
+def sensor_mounts(cfg):
+    """{mount: (type_arg, [types], config pattern)} of the config's `sensor_mounts:` section (may be absent)."""
+    out = {}
+    for mount, s in (cfg.get("sensor_mounts") or {}).items():
+        out[mount] = (s["type_arg"], list(s["types"]), s.get("config", mount + "_{type}"))
+    return out
