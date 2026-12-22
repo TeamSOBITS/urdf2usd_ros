@@ -115,10 +115,12 @@ def import_urdf(urdf_path, usd_path, config_data=None):
         stage.SetDefaultPrim(prim)
     if not stage.GetDefaultPrim():
         stage.SetDefaultPrim(stage.GetPrimAtPath(prim_path))
-    # Joints/drives live in the "Physics" variant payload; none is selected after import
+    # Joints/drives live in the "Physics" variant payload; none is selected after import. A model with fixed
+    # joints only (a sensor module) has no "physx" variant, only "physics": selecting "physx" loaded no bodies
     vs = stage.GetPrimAtPath(prim_path).GetVariantSets()
     if vs.HasVariantSet("Physics"):
-        vs.GetVariantSet("Physics").SetVariantSelection("physx")
+        names = vs.GetVariantSet("Physics").GetVariantNames()
+        vs.GetVariantSet("Physics").SetVariantSelection("physx" if "physx" in names else "physics")
     if config_data.get("fix_base"):
         _fixed_base_root(stage, prim_path)
     if not allow_self_collision:
