@@ -67,7 +67,7 @@ ROS 2対応のモバイルマニピュレータ用URDFを，物理駆動設定�
 インストールされている`isaacsim`のバージョンから，バックエンドが自動で選択されます（[isaac_version.py](utils/isaac_version.py)）．
 
 > [!IMPORTANT]
-> Isaac Sim 6.xではPhysX LiDARが廃止されました．`implementation: "physx"`を指定すると警告を出して`rtx`に切り替わり，6.xでは`rtx`が既定値になります．5.xの既定値は`physx`のままです．RTX LiDARの測距範囲はプロファイルの値（`Example_Rotary_2D`: 1〜200 m）になるため，`min_range`/`max_range`で上書きしてください．`min_range`は`minDistBetweenEchosM`も設定します（プロファイルの0.4 mでは，それより近い反射が捨てられます．`min_echo_distance`で上書きできます）．LiDARを囲む見た目のメッシュ（ハウジングなど）はスキャンを遮らないようpurposeが`guide`になります（MJCFエクスポートと同じ判定）．そのためカメラ映像からも非表示になります．`rotation_rate`はスキャン周期，`horizontal_resolution`（度）と合わせて光線数を決めます．スキャンは常に360度です（OmniGraphのLaserScan経路は`validStart/EndAzimuthDeg`で範囲を狭めると何も出力しません）．
+> Isaac Sim 6.xではPhysX LiDARが廃止されました．`implementation: "physx"`を指定すると警告を出して`rtx`に切り替わり，6.xでは`rtx`が既定値になります．5.xの既定値は`physx`のままです．RTX LiDARの測距範囲はプロファイルの値（`Example_Rotary_2D`: 1〜200 m）になるため，`min_range`/`max_range`で上書きしてください．`min_range`は`minDistBetweenEchosM`も設定します（プロファイルの0.4 mでは，それより近い反射が捨てられます．`min_echo_distance`で上書きできます）．LiDARを囲む見た目のメッシュ（ハウジングなど）はスキャンを遮らないようpurposeが`guide`になります（MJCFエクスポートと同じ判定）．そのためカメラ映像からも非表示になります．`rotation_rate`はスキャン周期，`horizontal_resolution`（度）と合わせて光線数を決めます．1秒あたりの光線数（`rotation_rate`・360 / `horizontal_resolution`）は`Example_Rotary_2D`では40.8 kHzまでです．超えるとIsaacが`Malformed model parameter update`を出力し，スキャンは配信されません．スキャンは常に360度です（OmniGraphのLaserScan経路は`validStart/EndAzimuthDeg`で範囲を狭めると何も出力しません）．
 
 <p align="right">(<a href="#readme-top">上に戻る</a>)</p>
 
@@ -169,7 +169,7 @@ $ SOBITS_ROBOT_DESCRIPTOR_PATH=/path/to/sobit_home_description/config python3 sc
   ```
 - **差動駆動：** Jazzyの`diff_drive_controller`は`/<ns>/<controller>/cmd_vel`を`geometry_msgs/TwistStamped`のみで購読し，スタンプはシミュレーション時間である必要があります（例：`teleop_twist_keyboard --ros-args -p stamped:=true -p use_sim_time:=true -r cmd_vel:=/sobit_light/wheel_controller/cmd_vel`）．`<controller>/odom`と，`/tf`に`odom` -> `base_footprint`を配信します．ディスクリプタの`mobile_base.command_topic`へのリマップはしません．
 - **`/clock`が必要：** ロボットはクロックを持たないため，環境ごとに追加してください（`utils/isaac_world.add_clock_graph`）．
-- **プラグイン：** Isaac 6.1に同梱されているのは`joint_trajectory_controller`，`joint_state_broadcaster`，`imu_sensor_broadcaster`，`force_torque_sensor_broadcaster`のみです．`scripts/fetch_ros2_controllers.py`はJazzyの`diff_drive_controller`，`position_controllers`，`velocity_controllers`（および`forward_command_controller`，`tracetools`，`libfmt9`，lttng-ust，liburcu）のdebを`~/.cache/urdf2usd_ros/ros2_jazzy_extra`（`$URDF2USD_ROS_EXTRA_PREFIX`）に展開し，`ldd`で確認します．`ensure_bundled_ros`はこのプレフィックスを`AMENT_PREFIX_PATH` / `LD_LIBRARY_PATH`に追加します．Isaacのpythonで一度実行してください：
+- **プラグイン：** Isaac 6.1に同梱されているのは`joint_trajectory_controller`，`joint_state_broadcaster`，`imu_sensor_broadcaster`，`force_torque_sensor_broadcaster`のみです．`scripts/fetch_ros2_controllers.py`はJazzyの`diff_drive_controller`，`position_controllers`，`velocity_controllers`（および`forward_command_controller`，`tracetools`，`libfmt9`，lttng-ust，liburcu）のdebを`~/.cache/urdf2usd_ros/ros2_jazzy_extra`（`$URDF2USD_ROS_EXTRA_PREFIX`）に展開し，`ldd`で確認します．`ensure_bundled_ros`はこのプレフィックスを`AMENT_PREFIX_PATH` / `LD_LIBRARY_PATH`に追加します．SOBIT HOMEのベースコントローラは自作の`swerve_steering_controller_cpp`でdebがありません．ビルドのたびにcolconのinstallフォルダの`lib`と`share`を`<prefix>/opt/ros/jazzy/`へコピーしてください．コピーしないとIsaacでベースが起動しません．Isaacのpythonで一度実行してください：
   ```sh
   $ cd IsaacLab && uv run --no-sync python /path/to/urdf2usd_ros/scripts/fetch_ros2_controllers.py
   ```
