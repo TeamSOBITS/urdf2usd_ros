@@ -20,13 +20,13 @@ ros2:
   mobile_base: {enabled: false}
 
 # Isaac-only (frames/topics/size/rate from the descriptor); depth 32FC1 m on the float topic (bringup: mm).
-# D415 HFOV 69.4 deg: datasheet colour FOV, not yet measured at 640x480; 4:3 apertures, f = 20.955 / (2 tan(HFOV / 2))
+# D415 colour at 640x480: fx 611.17 (factory calibration, measured 2026-12-23) -> HFOV 55.27 deg; f = fx * 20.955 / 640
 sensors:
   head_camera:
     depth: {topic: head_camera/depth/image_float}
     horizontal_aperture: 20.955
     vertical_aperture: 15.71625
-    focal_length: 15.1308
+    focal_length: 20.0112
     clipping_range: [0.01, 20.0]
     rotation: [180, 0, 0]
     visible: false
