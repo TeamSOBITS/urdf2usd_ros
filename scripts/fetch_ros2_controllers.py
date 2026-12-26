@@ -19,7 +19,8 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from utils.ros_env import bundled_ros_lib, extra_paths, extra_prefix
 
-ROS_REPO = "https://packages.ros.org/ros2/ubuntu"
+# packages.ros.org serves an *.osuosl.org certificate over https; its OSUOSL mirror has the same repo
+ROS_REPO = "https://ftp.osuosl.org/pub/ros/packages.ros.org/ros2/ubuntu"
 UBUNTU_REPO = "https://archive.ubuntu.com/ubuntu"
 ROS_PKGS = ["ros-jazzy-diff-drive-controller", "ros-jazzy-position-controllers", "ros-jazzy-velocity-controllers",
             "ros-jazzy-forward-command-controller", "ros-jazzy-tracetools"]
